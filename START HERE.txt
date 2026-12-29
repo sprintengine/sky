@@ -10,13 +10,15 @@ You need an internet connection. Everything it downloads is kept in the "downloa
 
 Use it
   Drag to look around. Scroll to zoom. Click the sky to pick a spot, then Fly in.
-  Gold dots are places James Webb has photographed.
+  Press Landmarks to fly to a famous place, like the Crab Nebula or Andromeda. When you get there, change the light.
+  Big gold dots are landmarks. Small ones are places James Webb has photographed.
   Click any galaxy or star to see its data.
 
 Keys while recording
   H      hide or show the buttons
   C      hide or show the small card at the top
   V      upright frame for Shorts
+  L      open Landmarks
   Space  pause a zoom or a fly through
 
 Ask Claude (optional)

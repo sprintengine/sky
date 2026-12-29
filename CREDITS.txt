@@ -1,8 +1,9 @@
 Pictures and data
-Gamma: NASA/DOE/Fermi LAT. X-ray: eROSITA DR1, MPE; Chandra, NASA/CXC/SAO. Ultraviolet: GALEX, NASA/STScI.
+Gamma: NASA/DOE/Fermi LAT. X-ray: MAXI, JAXA/RIKEN; eROSITA DR1, MPE; Chandra, NASA/CXC/SAO. Ultraviolet: GALEX, NASA/STScI.
 Visible: Gaia, ESA/Gaia/DPAC; Digitized Sky Survey, STScI/NASA, coloured by CDS; DESI Legacy Imaging Surveys.
 Hydrogen: D. Finkbeiner (2003), from WHAM, VTSS and SHASSA. Near infrared: 2MASS, UMass/IPAC-Caltech/NASA/NSF.
-Mid infrared: WISE, NASA/JPL-Caltech/UCLA. Far infrared: AKARI, ISAS/JAXA. Radio: HI4PI Collaboration (2016).
+Mid infrared: IRAS, reprocessed as IRIS; WISE, NASA/JPL-Caltech/UCLA. Far infrared: AKARI, ISAS/JAXA. Radio: HI4PI Collaboration (2016).
+Landmark pictures: Hubble, James Webb, Digitized Sky Survey, WISE, 2MASS and SDSS, as credited here.
 Hubble: NASA, ESA, STScI. James Webb: NASA, ESA, CSA, STScI, through ESA's eJWST and the DAWN JWST Archive (Cosmic Dawn Center).
 Sky tiles served by CDS, Strasbourg, and ESA. Catalogues: Gaia DR3; Duncan (2022); GLADE+, Dalya et al. (2022); SIMBAD and VizieR, CDS.
 Distances use a flat universe with H0 = 67.66 and matter 0.3111 (Planck 2018).

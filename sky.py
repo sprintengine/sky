@@ -326,6 +326,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'max-age=31536000' if keep else 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
+        o = self.headers.get('Origin')
+        if o in ('http://localhost:%d' % PORT, 'http://127.0.0.1:%d' % PORT):   # the page fetches sky tiles through the other local name, for more connections
+            self.send_header('Access-Control-Allow-Origin', o)
+            self.send_header('Vary', 'Origin')
         self.end_headers()
         self.wfile.write(body)
 

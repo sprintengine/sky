@@ -3,9 +3,10 @@
 import * as T from 'three';
 import * as H from './healpix.js';
 const cell=58.6323*Math.PI/180;
+const BASE=location.hostname==='localhost'?`http://127.0.0.1:${location.port}`:location.hostname==='127.0.0.1'?`http://localhost:${location.port}`:'';
 let busy=0;const queue=[];
-const pump=()=>{while(busy<10&&queue.length){queue.sort((a,b)=>b.pri-a.pri);const q=queue.shift();if(q.t.want<q.set.frame-3&&!q.t.pin){q.t.state='new';continue}busy++;
-  fetch(`/tile/${q.set.key}/${q.t.o}/${q.t.p}`).then(r=>{if(r.status===404)return null;if(!r.ok)throw 0;return r.blob()}).then(b=>b&&createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'none'}))
+const pump=()=>{while(busy<6&&queue.length){queue.sort((a,b)=>b.pri-a.pri);const q=queue.shift();if(q.t.want<q.set.frame-3&&!q.t.pin&&q.set.group.visible||q.t.want<q.set.frame-90&&!q.t.pin){q.t.state='new';continue}busy++;
+  fetch(`${BASE}/tile/${q.set.key}/${q.t.o}/${q.t.p}`).then(r=>{if(r.status===404)return null;if(!r.ok)throw 0;return r.blob()}).then(b=>b&&createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'none'}))
    .then(im=>{if(!im){q.t.state='none';return}q.set.ready(q.t,im)}).catch(()=>{q.t.state='fail';q.t.again=performance.now()+4000+Math.random()*3000;Tiles.failed++}).finally(()=>{busy--;pump()})}};
 
 const vert=`varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -30,7 +31,10 @@ export class Tiles{
     t.mesh=new T.Mesh(g,m);t.mesh.position.set(...t.c);t.mesh.frustumCulled=false;t.mesh.renderOrder=this.rank*20+t.o;t.mesh.visible=false;this.group.add(t.mesh);t.state='ok';t.born=performance.now()}
   drop(t){if(t.mesh){this.group.remove(t.mesh);t.mesh.geometry.dispose();const x=t.mesh.material.uniforms.map.value;x.image.close?.();x.dispose();t.mesh.material.dispose()}this.map.delete(t.k)}
   prefetch(v,lo,hi,ring=1){ // fetch the tiles along a zoom before it starts
-    for(const t of this.map.values())t.pin=false;for(let o=lo;o<=Math.min(hi,this.max);o++){const n=2**o,s=1.1/n,e=[-v[1],v[0],0],l=Math.hypot(e[0],e[1])||1,E=e.map(x=>x/l),N=[v[1]*E[2]-v[2]*E[1],v[2]*E[0]-v[0]*E[2],v[0]*E[1]-v[1]*E[0]],R=o>5?ring:0,seen=new Set();for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const p=H.pix(o,v.map((x,k)=>x+E[k]*i*s+N[k]*j*s));if(seen.has(p))continue;seen.add(p);const t=this.get(o,p);t.pin=true;if(t.state==='new'){t.state='wait';queue.push({set:this,t,pri:-o*.4-Math.hypot(i,j)*.3-2})}}}pump()}
+    for(const t of this.map.values())t.pin=false;for(let o=lo;o<=Math.min(hi,this.max);o++){const n=2**o,s=1.1/n,e=[-v[1],v[0],0],l=Math.hypot(e[0],e[1])||1,E=e.map(x=>x/l),N=[v[1]*E[2]-v[2]*E[1],v[2]*E[0]-v[0]*E[2],v[0]*E[1]-v[1]*E[0]],R=o>5?ring:0,seen=new Set();for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const p=H.pix(o,v.map((x,k)=>x+E[k]*i*s+N[k]*j*s));if(seen.has(p))continue;seen.add(p);const t=this.get(o,p);t.pin=true;if(t.state==='new'){t.state='wait';queue.push({set:this,t,pri:6-o*.3-Math.hypot(i,j)*1.2})}}}pump()}
+  order(fov,h){return Math.max(this.min,Math.min(this.max,Math.ceil(Math.log2(cell/(fov*Math.PI/180/h*1.35*this.px)))))}
+  lag(dir,fov,h){ // how many steps too coarse the picture in the middle still is; 0 = sharp, or nothing exists here
+    const o=this.order(fov,h);let gone=false;for(let k=o;k>=this.min;k--){const t=this.map.get(k*1e10+H.pix(k,dir));if(!t)continue;if(t.state==='none'){gone=true;continue}if(t.state==='ok')return gone?0:o-k}return gone?0:o-this.min+1}
   update(dir,fov,asp,h,now,on=1){ // fov = vertical, degrees
     this.frame++;const f=this.fade,k=Math.max(0,Math.min(1,(f[0]-fov)/(f[0]-f[1]))),al=k*k*(3-2*k)*this.alpha*on;this.shared.alpha.value=al;this.group.visible=al>.002;this.live=0;this.pending=0;
     if(!this.group.visible)return;
@@ -39,7 +43,7 @@ export class Tiles{
     const ask=t=>{t.want=this.frame;if(t.state==='new'||t.state==='fail'&&now>t.again){t.state='wait';const d=Math.hypot(t.c[0]-dir[0],t.c[1]-dir[1],t.c[2]-dir[2]);queue.push({set:this,t,pri:-t.o*.4-d/half})}if(t.state==='wait')this.pending++};
     const walk=(o,p)=>{const t=this.get(o,p);if(!see(t))return;if(t.state==='none')return;
       if(t.state==='ok')show.add(t);
-      if(o===want||((want-o)%2===0)||o===this.min)ask(t);t.want=this.frame;
+      if(o>=(this.ask||0)&&(o===want||((want-o)%2===0)||o===this.min))ask(t);t.want=this.frame;
       if(o<want){for(let i=0;i<4;i++)walk(o+1,p*4+i)}};
     const n=12*4**this.min;for(let p=0;p<n;p++)walk(this.min,p);
     for(const t of this.map.values())if(t.mesh){const v=show.has(t);t.mesh.visible=v;if(v){this.live++;t.mesh.material.uniforms.a.value=Math.min(1,(now-t.born)/350)}}
