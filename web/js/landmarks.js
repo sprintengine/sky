@@ -1,10 +1,11 @@
 // Famous places. ra, dec, width of view in degrees, picture, how far, one line, the lights that suit it (first one shows on arrival).
-// Distances follow the NASA and ESA releases for each object; the far ones use light travel time.
+// Distances checked against NASA, ESA or press pages (Dec 2026): pillars, orion, cliffs, ring, southern, horsehead, rho, tarantula, sombrero,
+// phantom, quintet, cartwheel, pandora, smacs. The others are the usual rounded figures and still need a source check.
 const L=(id,name,ra,dec,fov,far,line,lights,group,o={})=>({id,name,ra,dec,fov,far,line,lights,group,...o});
 export const GROUPS=['In our galaxy','Other galaxies','Deep space'];
 export const LANDMARKS=[
  L('pillars','Pillars of Creation',274.72,-13.845,.055,'6,500 light years','Towers of gas and dust where stars are forming',['hubble','webb','visible','mid'],0),
- L('orion','Orion Nebula',83.822,-5.391,.45,'1,300 light years','The nearest big star nursery to us',['hubble','mid','visible','halpha'],0),
+ L('orion','Orion Nebula',83.822,-5.391,.45,'1,350 light years','The nearest big star nursery to us',['hubble','mid','visible','halpha'],0),
  L('cliffs','Cosmic Cliffs',159.22,-58.62,.07,'7,600 light years','The edge of a giant hollow carved by young stars',['webb','hubble','visible','mid'],0),
  L('crab','Crab Nebula',83.633,22.0145,.12,'6,500 light years','A star people saw explode in the year 1054',['webb','xray','hubble','visible'],0),
  L('casa','Cassiopeia A',350.866,58.812,.13,'11,000 light years','What is left of a star that blew apart',['webb','xray','mid','visible'],0),
@@ -23,8 +24,8 @@ export const LANDMARKS=[
  L('phantom','Phantom Galaxy',24.174,15.784,.09,'32 million light years','An almost perfect spiral, seen face on',['webb','hubble','visible','uv'],1),
  L('quintet','Stephan\'s Quintet',339.012,33.966,.085,'290 million light years','Galaxies crashing into each other',['webb','hubble','visible','near'],1),
  L('cartwheel','Cartwheel Galaxy',9.42,-33.713,.036,'500 million light years','Another galaxy punched straight through the middle',['webb','hubble','visible','uv'],1),
- L('pandora','Pandora\'s Cluster',3.586,-30.4,.05,'3.6 billion light years','Several galaxy clusters smashing together',['webb','hubble','visible'],2,{deep:true}),
- L('smacs','Webb\'s first deep field',110.83,-73.454,.034,'4.3 billion light years','This cluster bends the light of galaxies far behind it',['webb','visible','near'],2,{deep:true}),
+ L('pandora','Pandora\'s Cluster',3.586,-30.4,.05,'3.5 billion light years','Several galaxy clusters smashing together',['webb','hubble','visible'],2,{deep:true}),
+ L('smacs','Webb\'s first deep field',110.83,-73.454,.034,'4.6 billion light years','This cluster bends the light of galaxies far behind it',['webb','visible','near'],2,{deep:true}),
  L('hudf','Hubble Ultra Deep Field',53.162,-27.791,.04,'Up to 13 billion light years','Nearly 10,000 galaxies in a tiny patch of sky',['hubble','webb','visible'],2,{deep:true}),
  L('first','Our first pinprick',16.0289,-55.1652,.035,'Up to 11 billion light years','The random spot where this project began',['webb','visible','near'],2,{deep:true}),
 ];
