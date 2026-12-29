@@ -35,7 +35,7 @@ HIPS = {   # name used by the page -> (address, picture type)
 }
 ALLSKY = {'near': 'CDS/P/2MASS/color', 'far': 'CDS/P/AKARI/FIS/Color', 'gamma': 'CDS/P/Fermi/color'}
 GRIZLI = 'https://grizli-cutout.herokuapp.com/'
-MOC = A + 'MocServer/query?ID=ESAVO/P/JWST/NIRCam_Imaging&get=moc&order=11&fmt=json'
+COVER = ['ESAVO/P/JWST/NIRCam_Imaging', 'ESAVO/P/JWST/P/MIRI_Imaging', 'CDS/P/JWST/EPO']   # the picture layers whose exact outlines we ask for
 VIZIER = ['https://vizier.cfa.harvard.edu/viz-bin/asu-tsv', 'https://vizier.cds.unistra.fr/viz-bin/asu-tsv']
 TAP = 'https://jwst.esac.esa.int/server/tap/sync?'      # ESA's copy of the JWST archive
 SIMBAD = ['https://simbad.cds.unistra.fr/simbad/sim-tap/sync', 'https://simbad.cfa.harvard.edu/simbad/sim-tap/sync']
@@ -200,6 +200,37 @@ class Places:
             name, kind = max(p['names'], key=lambda k: (k[1] != 'Calibration', p['names'][k]))
             out.append([name, kind, round(p['ra'], 4), round(p['dec'], 4), min(p['days']), max(p['days']), len(p['days']), p['cam']])
         return out
+
+def jwst_cover(order=14):
+    """Every patch of sky JWST has a finished picture of, as HEALPix cells about 13 arcseconds across."""
+    f = CACHE / 'jwst_cover.json'
+    if f.exists() and time.time() - f.stat().st_mtime < 7 * 86400:
+        return f.read_bytes()
+    cells, missed = set(), 0
+    for name in COVER:
+        try:
+            j = json.loads(fetch(A + 'MocServer/query?ID=%s&get=moc&fmt=json&order=%d' % (name, order), 60))
+        except (OSError, Missing, ValueError):
+            missed += 1
+            continue
+        for part in j if isinstance(j, list) else [j]:
+            for o, px in (part.get('s') or part).items():
+                if not o.isdigit() or int(o) > order:
+                    continue
+                k = 4 ** (order - int(o))
+                if k > 262144:
+                    continue
+                for n in px:
+                    cells.update(range(n * k, n * k + k))
+    if not cells:
+        if f.exists():
+            return f.read_bytes()
+        raise OSError('The JWST coverage map is not answering.')
+    b = json.dumps(dict(order=order, cells=sorted(cells)), separators=(',', ':')).encode()
+    if not missed:
+        CACHE.mkdir(exist_ok=True)
+        f.write_bytes(b)
+    return b
 
 def load_jwst():
     f = CACHE / 'jwst_places.json'
@@ -487,15 +518,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(dict(claude=bool(find_claude())))
         if what == 'jwst':
             return self.send(dict(_jwst))
-        if what == 'moc':
-            f = CACHE / 'webb_map.json'
-            if f.exists() and time.time() - f.stat().st_mtime < 7 * 86400:
-                return self.send(f.read_bytes())
-            b = fetch(MOC, 60)
-            json.loads(b)
-            CACHE.mkdir(exist_ok=True)
-            f.write_bytes(b)
-            return self.send(b)
+        if what == 'cover':
+            return self.send(jwst_cover())
         ra, dec = float(q['ra']) % 360, float(q['dec'])
         if not -90 <= dec <= 90:
             raise ValueError

@@ -17,6 +17,7 @@
 <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3l8 5-8 5z"/></symbol>
 <symbol id="i-pin" viewBox="0 0 16 16"><path d="M8 14c3-3.4 4.5-5.4 4.5-7.4a4.5 4.5 0 1 0-9 0C3.500 8.600 5 10.600 8 14z"/><circle cx="8" cy="6.500" r="1.500"/></symbol>
 <symbol id="i-dice" viewBox="0 0 16 16"><rect x="2.5" y="2.500" width="11" height="11" rx="2.500"/><path d="M5.700 5.700h.01M10.300 10.300h.01M10.300 5.700h.01M5.700 10.300h.01" stroke-width="2"/></symbol>
+<symbol id="i-map" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><rect x="8.200" y="4.600" width="2.600" height="2.600" transform="rotate(20 9.500 5.900)"/><path d="M5.200 9.300h.01M6.900 11.300h.01M4.900 6.400h.01" stroke-width="1.800"/></symbol>
 <symbol id="i-clean" viewBox="0 0 16 16"><path d="M7 2.500l1.200 3.800L12 7.500 8.200 8.700 7 12.500 5.800 8.700 2 7.500l3.800-1.200zM12.500 10.500v3M11 12h3"/></symbol>
 <symbol id="i-cube" viewBox="0 0 16 16"><path d="M8 2l5.200 3v6L8 14l-5.200-3V5zM2.800 5L8 8l5.200-3M8 8v6"/></symbol>
 <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.700"/><path d="M8 4.700V8l2.200 1.400"/></symbol>
@@ -37,7 +38,7 @@
 </header>
 <nav id="list" aria-label="Places">
   <div id="where"><h1>Where are you?</h1><input id="cityQ" type="search" placeholder="Town or city" autocomplete="off" spellcheck="false" aria-label="Town or city"><ul id="cities" hidden></ul><div class="two"><button class="btn" id="geo"><svg class="i"><use href="#i-pin"/></svg>Find me</button><button class="btn main" id="stand"></button></div></div>
-  <div id="places"><button class="row" id="lucky"><i><svg class="i"><use href="#i-dice"/></svg></i><span><b>Random JWST photo</b><small id="count">Somewhere new each time</small></span></button><div id="rows"></div></div>
+  <div id="places"><button class="row" id="lucky"><i><svg class="i"><use href="#i-dice"/></svg></i><span><b>Random JWST photo</b><small id="count">Somewhere new each time</small></span></button><button class="row" id="cover" aria-pressed="false" title="Show or hide (J)"><i><svg class="i"><use href="#i-map"/></svg></i><span><b>JWST coverage</b><small id="coverT">Everywhere it has photographed</small></span></button><div id="rows"></div></div>
 </nav>
 <main id="view"><div id="stage"><canvas id="gl"></canvas><canvas id="over" tabindex="0" aria-label="The sky. Drag to look around, scroll to zoom, click to choose."></canvas><div id="pins"></div><div id="cut" hidden><b><svg class="i" viewBox="0 0 16 16"><path d="M5.500 5L2.500 8l3 3M10.500 5l3 3-3 3"/></svg></b></div></div>
   <div class="pop" id="spot" hidden><h2 id="sName"></h2><p id="sText"></p><div class="two"><button class="btn main" id="sFly">Fly here</button><button class="btn" id="sNear">Nearest JWST photo</button></div></div>

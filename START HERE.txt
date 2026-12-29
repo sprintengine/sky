@@ -12,6 +12,10 @@ Fly
   Pick a place in the list, or click a picture on the sky.
   Scroll to zoom. Drag to look around. Click any star or galaxy to look it up.
 
+See where JWST has looked
+  Press JWST coverage in the list, or the J key. Orange marks every patch it has a picture of.
+  Click a mark to go there. Zoom in and the mark becomes the exact outline.
+
 Change the light
   Drag the slider along the bottom. It runs from radio waves on the left to gamma rays on the right.
   Compare puts two telescopes side by side. Overlay lays one over the other.
@@ -30,6 +34,7 @@ Keys
   H  hide or show the controls     F  full screen
   A  add this view as a shot       Space  play or pause
   C  compare                       O  overlay
+  J  JWST coverage
   S  sweep                         ,  and  .  step along the light slider
   Esc  go back
 

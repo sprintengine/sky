@@ -9,7 +9,7 @@ export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[
 const ss=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},ease=t=>t*t*t*(t*(t*6-15)+10);
 const FS=`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 const RAY=`uniform mat3 cam;uniform vec2 tanf;varying vec2 u;const float PI=3.14159265359;vec3 ray(){return normalize(cam*vec3((u*2.-1.)*tanf,-1.));}`;
-const tex=(url,cb)=>new T.TextureLoader().load(url,t=>{t.colorSpace=T.NoColorSpace;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;cb&&cb(t)});
+const tex=(url,cb)=>new T.TextureLoader().load(url,t=>{t.colorSpace=T.NoColorSpace;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;cb&&cb(t)});
 
 // The camera path. Going sideways and closer at the same time follows the smoothest route between two views
 // (van Wijk and Nuij, 2003), so far-apart places are joined by pulling back, crossing over and going in again.
@@ -34,7 +34,7 @@ export class Sky{
     for(const L of LIGHTS){const s={id:L.id,layers:(L.layers||[]).map(o=>new Tiles(o.key,o)),scene:new T.Scene()};
       if(L.base)s.base=L.base;for(const l of s.layers)s.scene.add(l.group);this.sets[L.id]=s}
     this.sets.webb.scene.add(this.extra);this.extraLight='webb';
-    this.base=mk(`uniform sampler2D map;uniform float dim;${RAY}void main(){vec3 d=ray();d.y=d.y<0.?min(d.y,-2e-5):max(d.y,2e-5);float ra=atan(d.y,d.x);vec2 q=vec2(1.-ra/(2.*PI),.5+asin(clamp(d.z,-1.,1.))/PI);gl_FragColor=vec4(textureLod(map,q,0.).rgb*dim,1.);}`,{map:{value:null},dim:{value:1},cam:this.uCam,tanf:this.uTan});
+    this.base=mk(`uniform sampler2D map;uniform float dim,lod;${RAY}void main(){vec3 d=ray();d.y=d.y<0.?min(d.y,-2e-5):max(d.y,2e-5);float ra=atan(d.y,d.x);vec2 q=vec2(1.-ra/(2.*PI),.5+asin(clamp(d.z,-1.,1.))/PI);gl_FragColor=vec4(textureLod(map,q,lod).rgb*dim,1.);}`,{map:{value:null},dim:{value:1},lod:{value:0},cam:this.uCam,tanf:this.uTan});
     this.maps={};
     this.comp=mk(`uniform sampler2D A,B;uniform float mixv,wipe,cmp,bright,day,seed;uniform vec3 sun,zen;${RAY}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
@@ -84,10 +84,10 @@ export class Sky{
   stopFly(){this.fly=null;this.waiting=false}
   flyAt(s){const F=this.fly;F.s=s;const e=glide(ss(s,0,1)*.45+s*.55),[u,w]=F.path(e),ang=F.ang*D;F.e=e;
     if(ang>1e-9){const n=Math.sin(ang);this.dir=n<1e-6?norm(F.a.map((x,i)=>x*(1-u)+F.b[i]*u)):norm(F.a.map((x,i)=>(x*Math.sin((1-u)*ang)+F.b[i]*Math.sin(u*ang))/n))}else this.dir=F.b.slice();this.fov=Math.min(100,w);F.each&&F.each(e,s)}
-  drag(dx,dy){const k=this.fov/this.h,[al,az]=this.altaz(this.dir),a=Math.max(-89.5,Math.min(89.5,al+dy*k)),z=az-dx*k/Math.max(.05,Math.cos(al*D));this.dir=this.fromAltaz(a,z)}
+  drag(dx,dy){const k=this.fov/this.h,[al,az]=this.altaz(this.dir),a=Math.max(-88.5,Math.min(88.5,al+dy*k)),z=az-dx*k/Math.max(.4,Math.cos(al*D));this.dir=this.fromAltaz(a,z)}
   zoom(f,x,y){const n=Math.max(.0012,Math.min(115,this.fov*f));if(x!==undefined&&f<1&&this.fov<60){const p=this.unproject(x,y);this.fov=n;this.sync();const q=this.unproject(x,y);this.dir=norm(this.dir.map((d,i)=>d+p[i]-q[i]))}else this.fov=n;this.last_zoom=performance.now()}
   size(w,h,dpr){this.w=w;this.h=h;this.dpr=dpr;this.r.setPixelRatio(dpr);this.r.setSize(w,h,false);for(const t of this.rt)t.setSize(Math.round(w*dpr),Math.round(h*dpr));this.over.width=w*dpr;this.over.height=h*dpr;this.cam.aspect=w/h}
-  sync(){const c=this.cam;c.fov=this.fov;c.near=.05;c.far=5;let up=this.U;if(Math.abs(dot(up,this.dir))>.99995)up=this.N;c.up.set(...up);c.position.set(0,0,0);c.lookAt(...this.dir);c.updateProjectionMatrix();c.updateMatrixWorld(true);
+  sync(){const c=this.cam;c.fov=this.fov;c.near=.05;c.far=5;let up=this.U;if(Math.abs(dot(up,this.dir))>.99995)up=this.N;c.up.set(...up);c.position.set(0,0,0);c.lookAt(...this.dir);c.updateProjectionMatrix();c.updateMatrixWorld(true);{const t=this.base?.u.map.value;if(t?.image)this.base.u.lod.value=Math.max(0,Math.log2(t.image.width/360*this.fov/(this.h*this.dpr)))}
     const e=c.matrixWorld.elements;this.uCam.value.set(e[0],e[4],e[8],e[1],e[5],e[9],e[2],e[6],e[10]);const t=Math.tan(this.fov*D/2);this.uTan.value.set(t*this.w/this.h,t);this.X=[e[0],e[1],e[2]];this.Y=[e[4],e[5],e[6]];this.tan=t}
   project(v){const z=dot(v,this.dir);if(z<=.02)return null;const k=this.h/2/this.tan/z;return[this.w/2+dot(v,this.X)*k,this.h/2-dot(v,this.Y)*k]}
   unproject(x,y){const k=this.tan*2/this.h,a=(x-this.w/2)*k,b=-(y-this.h/2)*k;return norm([0,1,2].map(i=>this.dir[i]+this.X[i]*a+this.Y[i]*b))}
@@ -122,7 +122,7 @@ export class Sky{
     const u=this.comp.u;u.A.value=this.rt[0].texture;u.B.value=this.rt[1].texture;u.mixv.value=this.how==='over'?this.over_:two?(this.hand?this.mix:ease(this.mix)):1;u.cmp.value=this.how==='cmp'?1:this.how==='over'?2:0;u.wipe.value=this.wipe;u.bright.value=this.bright;u.seed.value=time%10;
     const day=this.show.day?ss(this.sunAlt,-9,4)*ss(this.fov,8,30):0;u.day.value=day;this.r.render(this.comp,this.cam);
     this.letters();
-    const low=this.altaz(this.dir)[0];{const g=(this.fly||this.mark)&&low<3?1:0;this.thru=(this.thru||0)+(g-(this.thru||0))*Math.min(1,dt*2.5)}this.gardenOn=this.show.garden?ss(this.fov,7,20)*(1-.93*this.thru):0;
+    const low=this.altaz(this.dir)[0];{const g=this.open||(this.fly||this.mark)&&low<3?1:0;this.thru=(this.thru||0)+(g-(this.thru||0))*Math.min(1,dt*2.5)}this.gardenOn=this.show.garden?ss(this.fov,7,20)*(1-.93*this.thru):0;
     if(this.gardenOn>.004&&this.garden.u.map.value){this.garden.u.on.value=this.gardenOn;this.garden.u.day.value=day;this.garden.u.t.value=time;this.garden.u.lod.value=Math.max(0,Math.log2(18*this.fov/(this.h*this.dpr))-.1);this.r.render(this.garden,this.cam)}
     this.labels(time)}
   leaf(al,az){if(al>=62)return 0;if(al<-1)return 1;if(!this.cover)return 0;const x=Math.floor((((az-60)%360+360)%360)*2),y=Math.min(213,Math.floor((62-al)*2));return this.cover[(y*720+x)*4+3]/255}
@@ -141,20 +141,21 @@ export class Sky{
     if(S.labels&&wide>0&&this.info){const lim=this.fov>60?1.35:this.fov>30?2.4:4;for(const n of this.info.names){if(n[3]>lim)continue;const v=vec(n[1],n[2]);if(this.blocked(v))continue;const s=this.project(v);if(s)text(n[0],s[0]+9,s[1]+4,.62*wide,'500 13px Geist')}}
     if(S.labels&&this.gardenOn>.4&&this.fov>25)for(const[n,z]of[['North',0],['East',90],['South',180],['West',270]]){const s=this.project(this.fromAltaz(-2.2,z));if(s)text(n,s[0],s[1],.75,'600 14px Geist','center')}
     // every place JWST has photographed, shown while looking with JWST
-    if(S.webb&&(this.light==='webb'||this.light==='miri')&&!this.natural&&!this.fly&&this.webbSpots.length){const a=ss(-this.fov,-125,-95)*ss(this.fov,3,6);if(a>.01){c.strokeStyle='#fff';c.lineWidth=1;c.globalAlpha=a*.75;for(const q of this.webbSpots){const s=this.project(q.v);if(!s||s[0]<-9||s[1]<-9||s[0]>W+9||s[1]>H+9||this.fov>12&&this.blocked(q.v))continue;c.beginPath();c.arc(s[0],s[1],2.6,0,7);c.stroke()}c.globalAlpha=1}}
+    if(S.webb&&!this.open&&(this.light==='webb'||this.light==='miri')&&!this.natural&&!this.fly&&this.webbSpots.length){const a=ss(-this.fov,-125,-95)*ss(this.fov,3,6);if(a>.01){c.strokeStyle='#fff';c.lineWidth=1;c.globalAlpha=a*.75;for(const q of this.webbSpots){const s=this.project(q.v);if(!s||s[0]<-9||s[1]<-9||s[0]>W+9||s[1]>H+9||this.fov>12&&this.blocked(q.v))continue;c.beginPath();c.arc(s[0],s[1],2.6,0,7);c.stroke()}c.globalAlpha=1}}
     if(this.mark){const s=this.project(this.mark.v);if(s&&!(this.mark.hideBelow&&this.fov<this.mark.hideBelow)){this.mark.t??=time;const g=Math.min(1,(time-this.mark.t)/.45),r=20+34*Math.pow(1-g,3);c.strokeStyle='#fff';c.lineWidth=1.6;c.lineCap='round';c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=5;c.globalAlpha=g;for(let i=0;i<4;i++){c.beginPath();c.arc(s[0],s[1],r,i*Math.PI/2+.42+(1-g)*1.2,(i+1)*Math.PI/2-.42+(1-g)*1.2);c.stroke()}c.shadowBlur=0;c.globalAlpha=1}}
     this.onLabels&&this.onLabels(c,text,time)}
-  letters(){this.signAt=null;if(!(this.show.milky&&this.gal&&this.light==='visible'&&!this.compare&&this.fov>38))return;if(!this.sign){const c=document.createElement('canvas');this.sign=c;this.signT=new T.CanvasTexture(c);this.signT.colorSpace=T.NoColorSpace;this.signT.generateMipmaps=false;this.signT.minFilter=T.LinearFilter;this.signT.premultiplyAlpha=true;
+  letters(){if(!(this.show.milky&&this.gal&&this.light==='visible'&&!this.compare&&this.fov>38))return;if(!this.sign){const c=document.createElement('canvas');this.sign=c;this.signT=new T.CanvasTexture(c);this.signT.colorSpace=T.NoColorSpace;this.signT.generateMipmaps=false;this.signT.minFilter=T.LinearFilter;this.signT.premultiplyAlpha=true;
       const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({vertexShader:FS,fragmentShader:'uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=texture2D(t,u);}',uniforms:{t:{value:this.signT}},depthTest:false,depthWrite:false,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}));m.frustumCulled=false;this.signS=new T.Scene();this.signS.add(m)}
     const c=this.sign,k=Math.min(1.5,this.dpr);if(c.width!==Math.round(this.w*k)||c.height!==Math.round(this.h*k)){c.width=Math.round(this.w*k);c.height=Math.round(this.h*k);this.signT.dispose()}const x=c.getContext('2d');x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,this.w,this.h);this.milky(x);this.signT.needsUpdate=true;this.r.render(this.signS,this.cam)}
-  milky(c){ // the words follow the band of the Milky Way
-    let best=-1,bv=1e9;const g=this.gal,n=g.length;for(let i=0;i<n;i++){const s=this.project(g[i]);if(!s||this.altaz(g[i])[0]<16)continue;const d=Math.hypot((s[0]-this.w/2),(s[1]-this.h*.42)*1.3);if(d<bv){bv=d;best=i}}
-    if(best<0||bv>this.w*.42)return;const S='Milky Way',px=Math.max(26,this.h*.066);c.font=`400 ${px}px "Alegreya SC"`;const a=this.project(g[(best+3)%n]),b=this.project(g[(best-3+n)%n]);if(!a||!b)return;const fwd=a[0]>b[0]?1:-1;
-    const pts=[];for(let i=-60;i<=60;i++){const s=this.project(g[(best+i*fwd+n*2)%n]);if(s&&this.altaz(g[(best+i*fwd+n*2)%n])[0]>4)pts.push(s)}if(pts.length<8)return;
-    const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));const gap=px*.36,ws=[...S].map(q=>c.measureText(q).width+gap),W=ws.reduce((p,q)=>p+q,0)-gap;if(W>L[L.length-1])return;
-    this.signAt=[];this.signPx=px;let ci=0;for(let i=0;i<pts.length;i++)if(Math.hypot(pts[i][0]-this.w/2,(pts[i][1]-this.h*.42)*1.3)<=bv+1){ci=i;break}let t=Math.max(0,Math.min(L[L.length-1]-W,L[ci]-W/2));{let bs=-1e9,bt=t;const T0=t;for(let q=0;q<=L[L.length-1]-W;q+=px*.5){let s=-Math.abs(q-T0)/this.h*2.2,m=q;for(const w of ws){let i=1;while(i<L.length-1&&L[i]<m)i++;const p=pts[i];m+=w;if(p[0]<30||p[1]<30||p[0]>this.w-30||p[1]>this.h-110){s-=2;continue}const[al,az]=this.altaz(this.unproject(p[0],p[1]));s+=1-this.leaf(al,az)*(this.gardenOn||1)}if(s>bs){bs=s;bt=q}}this.signT0=this.signT0===undefined||Math.abs(this.signT0-bt)>this.h?bt:this.signT0+(bt-this.signT0)*.12;t=Math.max(0,Math.min(L[L.length-1]-W,this.signT0))}
+  // The words sit at four fixed spots along the Milky Way, like everything else in the sky.
+  word(c,mid,fwd){const g=this.gal,n=g.length,px=this.signPx,S='Milky Way',gap=px*.36,ws=[...S].map(q=>c.measureText(q).width+gap),W=ws.reduce((p,q)=>p+q,0)-gap,pts=[];let c0=-1;
+    for(let i=-70;i<=70;i++){const s=this.project(g[((mid+i*fwd)%n+n)%n]);if(!s){if(i>0)break;pts.length=0;c0=-1;continue}if(i===0)c0=pts.length;pts.push(s)}if(c0<0||pts.length<4)return null;
+    const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));let t=L[c0]-W/2;if(t<0||t+W>L[L.length-1])return null;
     const at=q=>{let i=1;while(i<L.length-1&&L[i]<q)i++;const f=(q-L[i-1])/(L[i]-L[i-1]||1);return[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f]};
-    c.textAlign='center';c.globalAlpha=.78*ss(this.fov,38,50);[...S].forEach((q,i)=>{const m=t+(ws[i]-gap)/2,p=at(m);this.signAt.push(p);const e=at(m+4),d=at(Math.max(0,m-4));c.save();c.translate(p[0],p[1]);c.rotate(Math.atan2(e[1]-d[1],e[0]-d[0]));c.shadowColor='rgba(0,0,0,.75)';c.shadowBlur=14;c.fillStyle='#f4f1ea';c.fillText(q,0,px*.3);c.restore();t+=ws[i]});c.globalAlpha=1;c.fillStyle='#e8edf8'}
+    return ws.map(w=>{const m=t+(w-gap)/2,p=at(m),e=at(m+4),d=at(Math.max(0,m-4));t+=w;return[p[0],p[1],Math.atan2(e[1]-d[1],e[0]-d[0])]})}
+  milky(c){const g=this.gal,n=g.length,px=this.signPx=Math.max(26,this.h*.066),S='Milky Way',now=performance.now(),dt=Math.min(.1,(now-(this.signNow||now))/1000);this.signNow=now;c.font=`400 ${px}px "Alegreya SC"`;this.signs??=[45,145,240,330].map(l=>({l,d:0,f:0}));
+    for(const q of this.signs){const a=this.project(g[q.l+3]),b=this.project(g[q.l-3]);if(!a||!b){q.f=0;continue}const x=a[0]-b[0],way=x>0?1:-1;if(!q.f)q.d=way;const flip=q.d!==way&&Math.abs(x)>Math.hypot(x,a[1]-b[1])*.35;q.f=Math.max(0,Math.min(1,q.f+(flip?-dt:dt)/.4));const L=q.f&&this.word(c,q.l,q.d);if(!L)continue;
+      c.textAlign='center';c.globalAlpha=.78*q.f*ss(this.fov,38,50);c.shadowColor='rgba(0,0,0,.75)';c.shadowBlur=14;c.fillStyle='#f4f1ea';L.forEach((p,i)=>{if(p[0]<-px||p[1]<-px||p[0]>this.w+px||p[1]>this.h+px)return;c.save();c.translate(p[0],p[1]);c.rotate(p[2]);c.fillText(S[i],0,px*.3);c.restore()})}c.shadowBlur=0;c.globalAlpha=1;c.fillStyle='#e8edf8'}
   grab(px){ // current light without labels, for finding objects in any picture
     const rt=new T.WebGLRenderTarget(px,px,{depthBuffer:false}),b=new Uint8Array(px*px*4),L=this.rt,w=this.w,h=this.h;this.w=this.h=px/this.dpr;this.cam.aspect=1;this.sync();this.drawSet(this.light,rt,performance.now(),0);this.r.readRenderTargetPixels(rt,0,0,px,px,b);rt.dispose();this.w=w;this.h=h;this.cam.aspect=w/h;this.sync();return b}
 }
