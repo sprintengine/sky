@@ -25,7 +25,7 @@ export const LANDMARKS=[
  L('quintet','Stephan\'s Quintet',339.012,33.966,.085,'290 million light years','Galaxies crashing into each other',['webb','hubble','visible','near'],1),
  L('cartwheel','Cartwheel Galaxy',9.42,-33.713,.036,'500 million light years','Another galaxy punched straight through the middle',['webb','hubble','visible','uv'],1),
  L('pandora','Pandora\'s Cluster',3.586,-30.4,.05,'3.5 billion light years','Several galaxy clusters smashing together',['webb','hubble','visible'],2,{deep:true}),
- L('smacs','Webb\'s first deep field',110.83,-73.454,.034,'4.6 billion light years','This cluster bends the light of galaxies far behind it',['webb','visible','near'],2,{deep:true}),
+ L('smacs','JWST\'s first deep field',110.83,-73.454,.034,'4.6 billion light years','This cluster bends the light of galaxies far behind it',['webb','visible','near'],2,{deep:true}),
  L('hudf','Hubble Ultra Deep Field',53.162,-27.791,.04,'Up to 13 billion light years','Nearly 10,000 galaxies in a tiny patch of sky',['hubble','webb','visible'],2,{deep:true}),
  L('first','Our first pinprick',16.0289,-55.1652,.035,'Up to 11 billion light years','The random spot where this project began',['webb','visible','near'],2,{deep:true}),
 ];

@@ -1,11 +1,15 @@
 # Sky
 
-Stand in a garden under the sky that is up right now, pick a spot, and fly into it.
+An engine for flying through the real sky and filming it.
 
-- Switch between X-ray, infrared, visible light and more
-- Fly to 24 famous places, from the Crab Nebula to Hubble's Ultra Deep Field
-- See James Webb's pictures, remove the noise, and turn the galaxies 3D
-- Click a galaxy to see how old its light is, from public catalogues
+Stand under the sky that is up right now, pick a place, and fly into it in one unbroken zoom. Slide through every kind of light, from radio to gamma rays. Save views as shots and turn them into a video.
+
+- 24 famous places, and every other place JWST has photographed, with the date
+- Twelve kinds of light, in true wavelength order, on one slider
+- Compare any two telescopes side by side, or lay one over the other
+- Shots: save views, set the timing, play them as one camera move, save a video in 16:9 or 9:16
+- Remove noise from JWST pictures, and pull galaxies apart in 3D
+- Click a star or galaxy to look it up in public catalogues
 
 ## Run it
 

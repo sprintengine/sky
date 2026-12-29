@@ -6,21 +6,33 @@ Start it
   3. Your browser opens by itself. Chrome works best.
 
 Leave the Terminal window open while you use it. Press Control and C there to stop.
-You need an internet connection. Everything it downloads is kept in the "downloaded" folder, so a spot loads faster the second time.
+You need an internet connection. Everything it downloads is kept in the "downloaded" folder, so a place loads faster the second time.
 
-Use it
-  Drag to look around. Scroll to zoom. Click the sky to pick a spot, then Fly in.
-  Press Landmarks to fly to a famous place, like the Crab Nebula or Andromeda. When you get there, change the light.
-  Big gold dots are landmarks. Small ones are places James Webb has photographed.
-  Click any galaxy or star to see its data.
+Fly
+  Pick a place in the list, or click a picture on the sky.
+  Scroll to zoom. Drag to look around. Click any star or galaxy to look it up.
 
-Keys while recording
-  H      hide or show the buttons
-  C      hide or show the small card at the top
-  V      upright frame for Shorts
-  L      open Landmarks
-  Space  pause a zoom or a fly through
+Change the light
+  Drag the slider along the bottom. It runs from radio waves on the left to gamma rays on the right.
+  Compare puts two telescopes side by side. Overlay lays one over the other.
+  Sweep glides through all of them by itself.
+  Dimmed ones have no close-up picture of that spot.
+
+Make a video
+  1. Press Shots.
+  2. Set up a view you like and press A to add it. Do that for each view.
+  3. Under each shot, set how many seconds to fly there and how long to stay.
+  4. Press Play to watch it.
+  5. Pick 16:9 or 9:16 and press Save video. It goes to your Downloads folder.
+  You can also press H to hide the controls and record your screen while you talk.
+
+Keys
+  H  hide or show the controls     F  full screen
+  A  add this view as a shot       Space  play or pause
+  C  compare                       O  overlay
+  S  sweep                         ,  and  .  step along the light slider
+  Esc  go back
 
 Ask Claude (optional)
-  The Ask Claude button appears if Claude Code is installed on this computer.
+  "What am I looking at?" appears if Claude Code is installed on this computer.
   It uses the account you are signed in to there. If it says you are not signed in, type  claude  in Terminal and sign in once.

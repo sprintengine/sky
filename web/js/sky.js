@@ -11,15 +11,22 @@ const FS=`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`
 const RAY=`uniform mat3 cam;uniform vec2 tanf;varying vec2 u;const float PI=3.14159265359;vec3 ray(){return normalize(cam*vec3((u*2.-1.)*tanf,-1.));}`;
 const tex=(url,cb)=>new T.TextureLoader().load(url,t=>{t.colorSpace=T.NoColorSpace;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;cb&&cb(t)});
 
+// The camera path. Going sideways and closer at the same time follows the smoothest route between two views
+// (van Wijk and Nuij, 2003), so far-apart places are joined by pulling back, crossing over and going in again.
+function route(w0,w1,u1){const r=1.25,r2=r*r;if(u1<Math.max(w0,w1)*1e-4){const S=Math.log(w1/w0);return t=>[t,w0*Math.exp(S*t)]}
+  const b=i=>(w1*w1-w0*w0+(i?-1:1)*r2*r2*u1*u1)/(2*(i?w1:w0)*r2*u1),q=i=>Math.log(Math.sqrt(b(i)**2+1)-b(i)),r0=q(0),S=(q(1)-r0)/r;
+  return t=>{const s=S*t,c=Math.cosh(r0),u=w0/r2*(c*Math.tanh(r*s+r0)-Math.sinh(r0)),w=w0*c/Math.cosh(r*s+r0);return[Math.max(0,Math.min(1,u/u1)),w]}}
+const glide=t=>{const a=.22,v=1/(1-a);return t<a?v*t*t/(2*a):t>1-a?1-v*(1-t)*(1-t)/(2*a):v*(t-a/2)};
 export class Sky{
   constructor(gl,over){
     this.over=over;this.ctx=over.getContext('2d');
     const r=this.r=new T.WebGLRenderer({canvas:gl,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:true});T.ColorManagement.enabled=false;r.outputColorSpace=T.LinearSRGBColorSpace;r.autoClear=false;r.setClearColor(0,0);
     this.cam=new T.PerspectiveCamera(75,1,.01,10);this.place={name:'Dublin, Ireland',lat:53.35,lon:-6.26};this.offset=0;this.rate=1;this.clock=Date.now();
-    this.dir=[1,0,0];this.fov=72;this.light='visible';this.other=null;this.mix=1;this.wipe=.5;this.compare=false;this.bright=1;this.show={labels:false,lines:false,webb:true,garden:true,day:false,milky:true};
+    this.dir=[1,0,0];this.fov=72;this.light='visible';this.other=null;this.mix=1;this.wipe=.5;this.how='mix';this.hand=false;this.over_=.7;this.nat=1;this.natural=true;this.bright=1;this.show={labels:false,lines:false,webb:true,names:true,garden:true,day:false,milky:true};
     this.stars=[];this.bodies=[];this.webbSpots=[];this.fly=null;this.extra=new T.Group();this.extra.visible=false;this.clean=0;this.t0=performance.now();
     this.view={};this.build();this.setTime();this.look(200,24);
   }
+  get compare(){return this.how==='cmp'}
   build(){
     const quad=new T.PlaneGeometry(2,2),mk=(f,u)=>{const s=new T.Scene(),m=new T.Mesh(quad,new T.ShaderMaterial({vertexShader:FS,fragmentShader:f,uniforms:u,depthTest:false,depthWrite:false,transparent:true,blending:T.NoBlending}));m.frustumCulled=false;s.add(m);s.u=u;s.mat=m.material;return s};
     this.uCam={value:new T.Matrix3()};this.uTan={value:new T.Vector2()};
@@ -31,7 +38,7 @@ export class Sky{
     this.maps={};
     this.comp=mk(`uniform sampler2D A,B;uniform float mixv,wipe,cmp,bright,day,seed;uniform vec3 sun,zen;${RAY}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
-      void main(){vec3 a=texture2D(A,u).rgb,b=texture2D(B,u).rgb;float m=cmp>.5?step(wipe,u.x):mixv;vec3 c=mix(a,b,m);
+      void main(){vec3 a=texture2D(A,u).rgb,b=texture2D(B,u).rgb;vec3 c=cmp>1.5?1.-(1.-a)*(1.-b*mixv):mix(a,b,cmp>.5?step(wipe,u.x):mixv);
       c=1.-pow(1.-clamp(c,0.,1.),vec3(bright));
       if(day>0.){vec3 d=ray();float al=dot(d,zen),s=max(dot(d,sun),0.);vec3 sky=mix(vec3(.62,.76,.92),vec3(.13,.32,.68),pow(clamp(al,0.,1.),.45));sky+=vec3(1.,.9,.7)*(pow(s,40.)*.35+pow(s,900.)*1.);float e=clamp(sun.z,0.,1.);c=mix(c,sky,day);}
       c+=(h(u)-.5)/255.;gl_FragColor=vec4(c,1.);}`,{A:{value:null},B:{value:null},mixv:{value:1},wipe:{value:.5},cmp:{value:0},bright:{value:1},day:{value:0},seed:{value:0},sun:{value:new T.Vector3()},zen:{value:new T.Vector3()},cam:this.uCam,tanf:this.uTan});
@@ -73,11 +80,10 @@ export class Sky{
   backdrop(v){const d=this.dir,f=this.fov,m=this.useMap('visible');this.dir=v;this.fov=58;this.sync();const r=this.r;if(m.t){this.base.u.map.value=m.t;this.base.u.dim.value=.42;r.render(this.base,this.cam)}if(this.points){this.starU.on.value=.8;this.starU.px.value=this.dpr;this.starU.lim.value=6.4;r.render(this.points,this.cam)}this.dir=d;this.fov=f;this.sync()}
   look(az,al){this.dir=this.fromAltaz(al,az)}
   // ------------------------------------------------ moving
-  flyTo(v,fov,secs=16,o={}){v=norm(v);this.fly={a:this.dir.slice(),b:v,f0:Math.log(this.fov),f1:Math.log(fov),s:0,T:secs,play:true,...o}}
+  flyTo(v,fov,secs=16,o={}){v=norm(v);const a=o.from||{dir:this.dir.slice(),fov:this.fov},ang=Math.acos(Math.max(-1,Math.min(1,dot(a.dir,v))))/D;this.fly={a:a.dir,b:v,ang,path:route(a.fov,fov,ang),s:0,T:secs,play:true,...o};this.natural=true}
   stopFly(){this.fly=null;this.waiting=false}
-  flyAt(s){const F=this.fly;F.s=s;const ang=Math.acos(Math.max(-1,Math.min(1,dot(F.a,F.b)))),turn=F.turn??Math.min(.45,.12+ang*.2),k=ease(Math.min(1,s/turn));
-    if(ang>1e-9){const w=Math.sin(ang);this.dir=w<1e-6?norm(F.a.map((x,i)=>x*(1-k)+F.b[i]*k)):norm(F.a.map((x,i)=>(x*Math.sin((1-k)*ang)+F.b[i]*Math.sin(k*ang))/w))}else this.dir=F.b.slice();
-    const z=F.f1<F.f0?Math.max(0,(s-turn*.55)/(1-turn*.55)):s,e=z<.5?2*z*z*(1-.0):1-2*(1-z)*(1-z);this.fov=Math.exp(F.f0+(F.f1-F.f0)*(e*.75+ease(z)*.25))}
+  flyAt(s){const F=this.fly;F.s=s;const e=glide(ss(s,0,1)*.45+s*.55),[u,w]=F.path(e),ang=F.ang*D;F.e=e;
+    if(ang>1e-9){const n=Math.sin(ang);this.dir=n<1e-6?norm(F.a.map((x,i)=>x*(1-u)+F.b[i]*u)):norm(F.a.map((x,i)=>(x*Math.sin((1-u)*ang)+F.b[i]*Math.sin(u*ang))/n))}else this.dir=F.b.slice();this.fov=Math.min(100,w);F.each&&F.each(e,s)}
   drag(dx,dy){const k=this.fov/this.h,[al,az]=this.altaz(this.dir),a=Math.max(-89.5,Math.min(89.5,al+dy*k)),z=az-dx*k/Math.max(.05,Math.cos(al*D));this.dir=this.fromAltaz(a,z)}
   zoom(f,x,y){const n=Math.max(.0012,Math.min(115,this.fov*f));if(x!==undefined&&f<1&&this.fov<60){const p=this.unproject(x,y);this.fov=n;this.sync();const q=this.unproject(x,y);this.dir=norm(this.dir.map((d,i)=>d+p[i]-q[i]))}else this.fov=n;this.last_zoom=performance.now()}
   size(w,h,dpr){this.w=w;this.h=h;this.dpr=dpr;this.r.setPixelRatio(dpr);this.r.setSize(w,h,false);for(const t of this.rt)t.setSize(Math.round(w*dpr),Math.round(h*dpr));this.over.width=w*dpr;this.over.height=h*dpr;this.cam.aspect=w/h}
@@ -86,30 +92,34 @@ export class Sky{
   project(v){const z=dot(v,this.dir);if(z<=.02)return null;const k=this.h/2/this.tan/z;return[this.w/2+dot(v,this.X)*k,this.h/2-dot(v,this.Y)*k]}
   unproject(x,y){const k=this.tan*2/this.h,a=(x-this.w/2)*k,b=-(y-this.h/2)*k;return norm([0,1,2].map(i=>this.dir[i]+this.X[i]*a+this.Y[i]*b))}
   hold(id){this.extraLight=id;this.sets[id].scene.add(this.extra)}
-  setLight(id){if(id===this.light)return;if(this.compare){this.light=id;return}this.other=this.light;this.light=id;this.mix=0;this.useMap(byId[id].base?id:byId[id].under)}
+  setLight(id){this.useMap(byId[id].base?id:byId[id].under);if(this.how!=='mix'){this.light=id;return}this.hand=false;if(id===this.light&&this.mix>=1)return;if(id===this.other&&this.mix<1){const l=this.light;this.light=this.other;this.other=l;this.mix=1-this.mix;return}this.other=this.mix>.5||!this.other?this.light:this.other;this.light=id;this.mix=0}
+  // the whole look in one go: two kinds of light, how they are joined, and how far along
+  pose(a,b,how,x){for(const i of[a,b])i&&this.useMap(byId[i].base?i:byId[i].under);this.other=a;this.light=b;this.how=how;this.hand=true;if(how==='cmp')this.wipe=x;else if(how==='over')this.over_=x;else this.mix=x;if(how!=='mix')this.mix=1}
   // ------------------------------------------------ drawing
   seen(id){const s=this.sets[id];return s.cov||0}
   coverage(dt){for(const id of[this.light,this.other,'visible']){if(!id)continue;const s=this.sets[id],l=s.layers[0];if(!l)continue;let ok=0;const P=this.points5();for(const v of P)for(let k=l.min;k<=l.max;k++)if(l.map.get(k*1e10+pix(k,v))?.state==='ok'){ok+=1/P.length;break}ok=ok>.95?1:ok*.5;s.cov=(s.cov||0)+(ok-(s.cov||0))*Math.min(1,dt*2.2)}}
   missing(id=this.light){ // true when this telescope has no picture of the middle of the view
     const s=this.sets[id];if(!s.layers.length)return false;return s.layers.every(l=>{const o=l.order(this.fov,this.h*this.dpr);for(let k=l.min;k<=o;k++)if(l.map.get(k*1e10+pix(k,this.dir))?.state==='none')return true;return false})}
   lag(ahead=1){const L=byId[this.light],f=this.fov*ahead,h=this.h*this.dpr;let m=0;if(L.scope&&this.extra.visible&&this.light===this.extraLight&&this.extra.children.length)return 0;const own=this.sets[this.light];for(const s of L.scope&&this.missing()?[this.sets[L.under]]:[own])for(const l of s.layers){if(f>l.fade[1]*1.02)continue;for(const[i,v]of this.points5(ahead).entries())m=Math.max(m,l.lag(v,f,h)-(i?1:0))}return m}
+  short(){ // is any picture on screen still coming in? used when saving a video
+    const f=this.fov,h=this.h*this.dpr;for(const id of[this.light,this.how==='mix'&&this.mix>=1?null:this.other]){if(!id)continue;for(const S of[this.sets[id],byId[id].scope?this.sets[byId[id].under]:null])if(S)for(const l of S.layers)if(f<l.fade[0]&&this.points5().some(v=>{for(let o=l.order(f,h);o>=l.min;o--){const t=l.map.get(o*1e10+pix(o,v));if(t?.state==='wait')return true;if(t?.state==='ok'||t?.state==='none'||t?.state==='fail')return false}return false}))return true}return false}
   points5(k=1){const x=this.tan*this.w/this.h*.8*k,y=this.tan*.8*k;return[[0,0],[x,y],[-x,y],[x,-y],[-x,-y]].map(p=>norm([0,1,2].map(i=>this.dir[i]+this.X[i]*p[0]+this.Y[i]*p[1])))}
-  drawSet(id,rt,now,time){const r=this.r,L=byId[id],s=this.sets[id];r.setRenderTarget(rt);r.clear();const asp=this.w/this.h,bid=L.base?id:L.under,m=this.useMap(bid),dim=L.scope?.42*(id===this.extraLight?1-this.clean*.9:1):1;
-    if(m.t){this.base.u.map.value=m.t;this.base.u.dim.value=dim*(bid==='visible'?1-ss(-this.fov,-9,-2.5)*this.seen('visible'):bid==='mid'||bid==='uv'||bid==='xray'?1-.85*ss(-this.fov,-24,-12)*this.seen(bid):1);r.render(this.base,this.cam)}
-    if((L.stars||L.scope)&&this.points){this.starU.on.value=(L.scope?.55:1)*ss(this.fov,4,16);if(this.starU.on.value>.01)r.render(this.points,this.cam)}
-    if(L.scope){const u=this.sets[L.under];for(const l of u.layers)l.update(this.dir,this.fov,asp,this.h*this.dpr,now,.34*(id===this.extraLight?1-this.clean*.92:1));r.render(u.scene,this.cam)}
+  drawSet(id,rt,now,time){const r=this.r,L=byId[id],s=this.sets[id];r.setRenderTarget(rt);r.clear();const asp=this.w/this.h,bid=L.base?id:L.under,m=this.useMap(bid),q=.42+.58*this.nat,dim=L.scope?q*(id===this.extraLight?1-this.clean*.9:1):1;
+    if(m.t){this.base.u.map.value=m.t;this.base.u.dim.value=dim*(L.layers&&bid!=='visible'?ss(this.fov,.7,3):1)*(bid==='visible'?1-ss(-this.fov,-9,-2.5)*this.seen('visible'):bid==='mid'||bid==='uv'||bid==='xray'?1-.85*ss(-this.fov,-24,-12)*this.seen(bid):1);r.render(this.base,this.cam)}
+    if((L.stars||L.scope)&&this.points){this.starU.on.value=(L.scope?.55+.45*this.nat:1)*ss(this.fov,4,16);if(this.starU.on.value>.01)r.render(this.points,this.cam)}
+    if(L.scope){const u=this.sets[L.under];for(const l of u.layers)l.update(this.dir,this.fov,asp,this.h*this.dpr,now,(.34+.66*this.nat)*(id===this.extraLight?1-this.clean*.92:1));r.render(u.scene,this.cam)}
     for(const l of s.layers)l.update(this.dir,this.fov,asp,this.h*this.dpr,now,id===this.extraLight&&this.extra.visible&&this.extra.children.length?1-this.clean*.97:1);
     this.pending+=s.layers.reduce((a,l)=>a+(l.group.visible?l.pending:0),0);r.render(s.scene,this.cam);r.setRenderTarget(null)}
-  frame(ms){const dt=Math.min(.1,(ms-(this.last||ms))/1000);this.last=ms;const now=performance.now(),time=(now-this.t0)/1000;
+  frame(ms){const dt=Math.min(.1,(ms-(this.last||ms))/1000);this.last=ms;const now=this.vnow??performance.now(),time=(now-this.t0)/1000;
     const was=[this.N,this.E,this.U];this.clock+=dt*1000*this.rate;this.setTime();
     if(this.fov>15&&!this.fly){const d=this.dir;this.dir=norm([0,1,2].map(i=>this.N[i]*dot(d,was[0])+this.E[i]*dot(d,was[1])+this.U[i]*dot(d,was[2])))}
     this.coverage(dt);if(this.fly&&this.fly.play){const F=this.fly;let want=1;if(F.main&&!F.free){const g=Math.max(this.lag(1),this.lag(.72)-1);want=g<=1?1:g===2?.45:0;if(want<.2){F.held=(F.held||0)+dt;if(F.held>20)F.free=true}}F.flow=(F.flow??1)+(want-(F.flow??1))*Math.min(1,dt*(want?1.6:3.2));this.waiting=F.main&&want<.2&&F.flow<.25;this.flyAt(Math.min(1,F.s+dt/F.T*(F.flow<.02?0:F.flow)));if(F.s>=1){this.fly=null;this.waiting=false;F.done&&F.done()}}
     this.sync();this.pending=0;
     this.starU&&(this.starU.t.value=time,this.starU.px.value=this.dpr*Math.max(.8,Math.min(1.5,this.h/900)),this.starU.lim.value=6.4+2.2*ss(-this.fov,-70,-12));
-    if(this.mix<1)this.mix=Math.min(1,this.mix+dt/1.1);
-    const two=this.compare||this.mix<1;this.comp.u.zen.value.set(...this.U);this.comp.u.sun.value.set(...this.bodies[0].v);
+    if(this.mix<1&&!this.hand)this.mix=Math.min(1,this.mix+dt/1.1);{const g=this.natural||this.fov<5||this.fly?1:0;this.nat+=(g-this.nat)*Math.min(1,dt*1.8)}
+    const two=this.how!=='mix'||this.mix<1;this.comp.u.zen.value.set(...this.U);this.comp.u.sun.value.set(...this.bodies[0].v);
     if(two&&this.other)this.drawSet(this.other,this.rt[0],now,time);this.drawSet(this.light,this.rt[1],now,time);
-    const u=this.comp.u;u.A.value=this.rt[0].texture;u.B.value=this.rt[1].texture;u.mixv.value=two?ease(this.mix):1;u.cmp.value=this.compare?1:0;u.wipe.value=this.wipe;u.bright.value=this.bright;u.seed.value=time%10;
+    const u=this.comp.u;u.A.value=this.rt[0].texture;u.B.value=this.rt[1].texture;u.mixv.value=this.how==='over'?this.over_:two?(this.hand?this.mix:ease(this.mix)):1;u.cmp.value=this.how==='cmp'?1:this.how==='over'?2:0;u.wipe.value=this.wipe;u.bright.value=this.bright;u.seed.value=time%10;
     const day=this.show.day?ss(this.sunAlt,-9,4)*ss(this.fov,8,30):0;u.day.value=day;this.r.render(this.comp,this.cam);
     this.letters();
     const low=this.altaz(this.dir)[0];{const g=(this.fly||this.mark)&&low<3?1:0;this.thru=(this.thru||0)+(g-(this.thru||0))*Math.min(1,dt*2.5)}this.gardenOn=this.show.garden?ss(this.fov,7,20)*(1-.93*this.thru):0;
@@ -118,9 +128,9 @@ export class Sky{
   leaf(al,az){if(al>=62)return 0;if(al<-1)return 1;if(!this.cover)return 0;const x=Math.floor((((az-60)%360+360)%360)*2),y=Math.min(213,Math.floor((62-al)*2));return this.cover[(y*720+x)*4+3]/255}
   blocked(v){if(!(this.gardenOn>.3))return false;const[al,az]=this.altaz(v);return this.leaf(al,az)>.55}
   labels(time){const c=this.ctx,k=this.dpr,W=this.w,H=this.h;c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,W,H);if(!this.ready)return;const S=this.show,wide=ss(this.fov,6,14);
-    const text=(s,x,y,a,f='600 14px Inter',al='left')=>{c.font=f;c.textAlign=al;c.globalAlpha=a;c.shadowColor='rgba(0,0,0,.9)';c.shadowBlur=6;c.fillText(s,x,y);c.shadowBlur=0;c.globalAlpha=1};
+    const text=(s,x,y,a,f='600 14px Geist',al='left')=>{c.font=f;c.textAlign=al;c.globalAlpha=a;c.shadowColor='rgba(0,0,0,.9)';c.shadowBlur=6;c.fillText(s,x,y);c.shadowBlur=0;c.globalAlpha=1};
     c.fillStyle='#e8edf8';
-    if(S.lines&&wide>0){c.lineWidth=1;c.strokeStyle='#8fb0e8';for(const q of this.info.con){c.globalAlpha=.42*wide;c.beginPath();for(const l of q[5]){let on=false;for(const p of l){const v=vec(p[0],p[1]),s=this.blocked(v)?null:this.project(v);if(!s){on=false;continue}on?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]);on=true}}c.stroke();const v=vec(q[3],q[4]),s=this.blocked(v)?null:this.project(v);if(s&&this.fov<100)text(q[1],s[0],s[1],.75*wide,'500 14px Inter','center')}c.globalAlpha=1}
+    if(S.lines&&wide>0){c.lineWidth=1;c.strokeStyle='#8fb0e8';for(const q of this.info.con){c.globalAlpha=.42*wide;c.beginPath();for(const l of q[5]){let on=false;for(const p of l){const v=vec(p[0],p[1]),s=this.blocked(v)?null:this.project(v);if(!s){on=false;continue}on?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]);on=true}}c.stroke();const v=vec(q[3],q[4]),s=this.blocked(v)?null:this.project(v);if(s&&this.fov<100)text(q[1],s[0],s[1],.75*wide,'500 14px Geist','center')}c.globalAlpha=1}
     // Sun, Moon, planets
     for(const b of this.bodies){if(this.blocked(b.v))continue;const s=this.project(b.v);if(!s||s[0]<-80||s[1]<-80||s[0]>W+80||s[1]>H+80)continue;const L=byId[this.light],vis=L.id==='visible'||L.id==='near';
       const rad=b.size?Math.max(b.name==='Moon'?7:9,b.size/2*H/this.fov):Math.max(1.4,3.4-b.mag*.42);
@@ -128,11 +138,11 @@ export class Sky{
           const sun=this.project(this.bodies[0].v),t=norm([0,1,2].map(i=>this.bodies[0].v[i]-b.v[i]*dot(this.bodies[0].v,b.v))),an=Math.atan2(-dot(t,this.Y),dot(t,this.X));c.translate(s[0],s[1]);c.rotate(an);c.fillStyle='#1a1e29';c.beginPath();c.arc(0,0,rad,0,7);c.fill();const f=1-2*b.lit;c.fillStyle='#ece8dc';c.beginPath();c.arc(0,0,rad,-Math.PI/2,Math.PI/2);c.ellipse(0,0,Math.abs(f)*rad,rad,0,Math.PI/2,-Math.PI/2,f>0);c.fill()}
         else{const R=rad*(b.name==='Sun'?5:3.2),g=c.createRadialGradient(s[0],s[1],0,s[0],s[1],R),col={Sun:'255,236,190',Mars:'255,170,120',Jupiter:'255,240,215',Saturn:'250,226,175',Venus:'255,252,240',Mercury:'230,220,210',Uranus:'190,235,240',Neptune:'160,190,255'}[b.name],p=Math.min(1,Math.max(.3,1.1-b.mag*.12));g.addColorStop(0,`rgba(${col},${p})`);g.addColorStop(.24,`rgba(${col},${p*.9})`);g.addColorStop(.42,`rgba(${col},${p*.18})`);g.addColorStop(1,`rgba(${col},0)`);c.globalCompositeOperation='lighter';c.fillStyle=g;c.beginPath();c.arc(s[0],s[1],R,0,7);c.fill()}c.restore();c.fillStyle='#e8edf8'}
       if(b.mag<6||this.fov<20)text(b.name,s[0]+rad+7,s[1]+5,.9)}
-    if(S.labels&&wide>0&&this.info){const lim=this.fov>60?1.35:this.fov>30?2.4:4;for(const n of this.info.names){if(n[3]>lim)continue;const v=vec(n[1],n[2]);if(this.blocked(v))continue;const s=this.project(v);if(s)text(n[0],s[0]+9,s[1]+4,.62*wide,'500 13px Inter')}}
-    if(S.labels&&this.gardenOn>.4&&this.fov>25)for(const[n,z]of[['North',0],['East',90],['South',180],['West',270]]){const s=this.project(this.fromAltaz(-2.2,z));if(s)text(n,s[0],s[1],.75,'600 14px Inter','center')}
-    // where Webb has looked: small gold points
-    this.tip=null;if(S.webb&&this.webbSpots.length){const a=ss(-this.fov,-125,-95)*ss(this.fov,2.6,5);if(a>.01)for(const q of this.webbSpots){if(this.blocked(q.v))continue;const s=this.project(q.v);if(!s||s[0]<-20||s[1]<-20||s[0]>W+20||s[1]>H+20)continue;const hot=this.hot===q,r=hot?9:q.lm?5.4:3.6;if(!hot&&this.fov>38&&this.signAt?.some(b=>Math.hypot(b[0]-s[0],b[1]-s[1])<this.signPx*.62))continue;c.globalAlpha=a*(hot?1:.85);c.fillStyle='#ffc94d';c.shadowColor='#ffb52e';c.shadowBlur=hot?18:8;c.beginPath();for(let i=0;i<6;i++){const t=i*Math.PI/3+Math.PI/6;c.lineTo(s[0]+Math.cos(t)*r,s[1]+Math.sin(t)*r)}c.closePath();c.fill();c.shadowBlur=0;c.fillStyle='#e8edf8';if(hot&&q.name)this.tip=[q.name,s[0],s[1]]}c.globalAlpha=1}
-    if(this.mark){const s=this.project(this.mark.v);if(s&&!(this.mark.hideBelow&&this.fov<this.mark.hideBelow)){this.mark.t??=time;const g=Math.min(1,(time-this.mark.t)/.45),r=20+34*Math.pow(1-g,3);c.strokeStyle='#ffcf5c';c.lineWidth=2.4;c.lineCap='round';c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=5;c.globalAlpha=g;for(let i=0;i<4;i++){c.beginPath();c.arc(s[0],s[1],r,i*Math.PI/2+.42+(1-g)*1.2,(i+1)*Math.PI/2-.42+(1-g)*1.2);c.stroke()}c.shadowBlur=0;c.globalAlpha=1}}
+    if(S.labels&&wide>0&&this.info){const lim=this.fov>60?1.35:this.fov>30?2.4:4;for(const n of this.info.names){if(n[3]>lim)continue;const v=vec(n[1],n[2]);if(this.blocked(v))continue;const s=this.project(v);if(s)text(n[0],s[0]+9,s[1]+4,.62*wide,'500 13px Geist')}}
+    if(S.labels&&this.gardenOn>.4&&this.fov>25)for(const[n,z]of[['North',0],['East',90],['South',180],['West',270]]){const s=this.project(this.fromAltaz(-2.2,z));if(s)text(n,s[0],s[1],.75,'600 14px Geist','center')}
+    // every place JWST has photographed, shown while looking with JWST
+    if(S.webb&&(this.light==='webb'||this.light==='miri')&&!this.natural&&!this.fly&&this.webbSpots.length){const a=ss(-this.fov,-125,-95)*ss(this.fov,3,6);if(a>.01){c.strokeStyle='#fff';c.lineWidth=1;c.globalAlpha=a*.75;for(const q of this.webbSpots){const s=this.project(q.v);if(!s||s[0]<-9||s[1]<-9||s[0]>W+9||s[1]>H+9||this.fov>12&&this.blocked(q.v))continue;c.beginPath();c.arc(s[0],s[1],2.6,0,7);c.stroke()}c.globalAlpha=1}}
+    if(this.mark){const s=this.project(this.mark.v);if(s&&!(this.mark.hideBelow&&this.fov<this.mark.hideBelow)){this.mark.t??=time;const g=Math.min(1,(time-this.mark.t)/.45),r=20+34*Math.pow(1-g,3);c.strokeStyle='#fff';c.lineWidth=1.6;c.lineCap='round';c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=5;c.globalAlpha=g;for(let i=0;i<4;i++){c.beginPath();c.arc(s[0],s[1],r,i*Math.PI/2+.42+(1-g)*1.2,(i+1)*Math.PI/2-.42+(1-g)*1.2);c.stroke()}c.shadowBlur=0;c.globalAlpha=1}}
     this.onLabels&&this.onLabels(c,text,time)}
   letters(){this.signAt=null;if(!(this.show.milky&&this.gal&&this.light==='visible'&&!this.compare&&this.fov>38))return;if(!this.sign){const c=document.createElement('canvas');this.sign=c;this.signT=new T.CanvasTexture(c);this.signT.colorSpace=T.NoColorSpace;this.signT.generateMipmaps=false;this.signT.minFilter=T.LinearFilter;this.signT.premultiplyAlpha=true;
       const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({vertexShader:FS,fragmentShader:'uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=texture2D(t,u);}',uniforms:{t:{value:this.signT}},depthTest:false,depthWrite:false,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}));m.frustumCulled=false;this.signS=new T.Scene();this.signS.add(m)}

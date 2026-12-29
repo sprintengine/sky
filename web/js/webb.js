@@ -17,7 +17,7 @@ export class Webb{
   clear(){this.run++;this.done=false;for(const t of this.tiles){this.sky.extra.remove(t.mesh);t.mesh.geometry.dispose();t.tex.forEach(x=>x.dispose());t.mesh.material.dispose()}this.tiles=[];this.objs=[];this.state='empty';this.k.value=this.goal=0;this.sky.clean=0;this.sky.extra.visible=false;worker.postMessage({do:'forget'})}
   static pick(list){const f=list.filter(x=>/^f\d{3}[wm]/.test(x)&&wl(x)>=.6&&wl(x)<=5&&!/n-|n$/.test(x)).filter(x=>/-clear|clear-|^f\d{3}[wm]$/.test(x)).sort((a,b)=>wl(a)-wl(b));const w=f.filter(x=>/^f\d{3}w/.test(x)),u=w.length>=2?w:f;if(!u.length)return null;
     const near=v=>u.reduce((a,b)=>Math.abs(Math.log(wl(b)/v))<Math.abs(Math.log(wl(a)/v))?b:a);let p=[near(1.15),near(2),near(4.44)];p=[...new Set(p)];if(p.length<3)for(const x of u)if(p.length<3&&!p.includes(x))p.push(x);return p.sort((a,b)=>wl(a)-wl(b))}
-  async coverage(ra,dec){const r=await fetch(`/api/coverage?ra=${ra.toFixed(5)}&dec=${dec.toFixed(5)}`);if(!r.ok)throw Error('Webb\'s archive did not answer');const j=await r.json();return{filters:Webb.pick(j.filters||[]),all:j.filters||[],raw:j}}
+  async coverage(ra,dec){const r=await fetch(`/api/coverage?ra=${ra.toFixed(5)}&dec=${dec.toFixed(5)}`);if(!r.ok)throw Error('The JWST archive did not answer');const j=await r.json();return{filters:Webb.pick(j.filters||[]),all:j.filters||[],raw:j}}
   add(r,name){const mk=d=>{const t=new T.DataTexture(d,r.w,r.h,T.RGBAFormat);t.colorSpace=T.NoColorSpace;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t},tex=[mk(r.raw),mk(r.clean)];
     const n=8,N=n+1,c=unTan(r.wcs,r.w/2-.5,r.h/2-.5),pos=[],uv=[],ix=[];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const v=unTan(r.wcs,i/n*r.w-.5,j/n*r.h-.5);pos.push(v[0]-c[0],v[1]-c[1],v[2]-c[2]);uv.push(i/n,j/n);const k=j*N+i;if(i<n&&j<n)ix.push(k,k+1,k+N,k+1,k+N+1,k+N)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);
@@ -26,11 +26,11 @@ export class Webb{
     for(const o of r.objs){if(o.edge&&this.tiles.length>1)continue;const v=vec(o.ra,o.dec);if(this.objs.some(q=>q.tile!==name&&Math.hypot(q.v[0]-v[0],q.v[1]-v[1],q.v[2]-v[2])<.5/3600*D*Math.max(1,o.a*t.scale)))continue;this.objs.push({...o,v,tile:name,scale:t.scale,facts:{}})}
     this.sky.extra.visible=true;return t}
   async load(ra,dec,on){ // on(message) reports progress
-    this.clear();this.sky.hold('webb');const me=this.run;this.center={ra,dec};this.state='loading';on('Asking Webb\'s archive what it has here');let cov;
+    this.clear();this.sky.hold('webb');const me=this.run;this.center={ra,dec};this.state='loading';on('Loading JWST');let cov;
     try{cov=await this.coverage(ra,dec)}catch(e){if(me===this.run){this.state='failed';on(null)}return false}
     if(me!==this.run)return false;this.filters=cov.filters;this.cov=cov.raw;if(!cov.filters){this.state='none';on(null);return false}
     const half=15,step=(2*half-.6)/3600,cd=Math.cos(dec*D),spots=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];let opt={},got=0;
-    for(const[i,j]of spots){if(me!==this.run)return false;on(got?`Getting Webb\'s colour picture, piece ${got+1} of 9`:'Getting Webb\'s colour picture');const r=ra+i*step/cd,d=dec+j*step;
+    for(const[i,j]of spots){if(me!==this.run)return false;on(got?'Loading JWST':'Loading JWST');const r=ra+i*step/cd,d=dec+j*step;
       try{const u=`ra=${r.toFixed(6)}&dec=${d.toFixed(6)}&size=${half}&filters=${cov.filters.join(',')}`;let res;
         try{const f=await fetch('/api/cutout?'+u);if(!f.ok)throw Error((await f.json()).error);const buf=await f.arrayBuffer();if(me!==this.run)return false;res=await run({do:'fits',tile:`${i},${j}`,buf,opt},[buf])}
         catch(e){const f=await fetch('/api/cutoutpng?'+u);if(!f.ok)throw e;const im=await createImageBitmap(await f.blob()),c=new OffscreenCanvas(im.width,im.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const q=x.getImageData(0,0,im.width,im.height).data,s=2*half/im.width/3600;
@@ -44,7 +44,7 @@ export class Webb{
     const wcs={ra,dec,x:px/2+.5,y:px/2+.5,a:k*dt(s.X,e),b:k*dt(s.Y,e),c:k*dt(s.X,n),d:k*dt(s.Y,n)};this.center={ra,dec};
     const r=await run({do:'rgba',tile:'view',rgba:f,w:px,h:px,wcs,opt:{reject:false,high:5}},[f.buffer]);if(!r||me!==this.run)return false;this.add(r,'view');this.state='ready';this.onadd&&this.onadd();return true}
   setClean(on){this.goal=on?1:0}
-  frame(dt,now){const g=this.goal,v=this.k.value;this.k.value=v<g?Math.min(g,v+dt/2.6):Math.max(g,v-dt/1.2);this.sky.clean=this.k.value;for(const t of this.tiles)t.mesh.material.uniforms.a.value=Math.min(1,(now-t.born)/900)*(this.over?this.k.value:1)}
+  frame(dt,now){const g=this.goal,v=this.k.value;this.k.value=v<g?Math.min(g,v+dt/2.6):Math.max(g,v-dt/1.2);this.sky.clean=this.k.value;for(const t of this.tiles){t.a=Math.min(1,(t.a||0)+dt/.9);t.mesh.material.uniforms.a.value=t.a*(this.over?this.k.value:1)}}
   nearest(v,max){let b=null,bd=max;for(const o of this.objs){const d=Math.hypot(o.v[0]-v[0],o.v[1]-v[1],o.v[2]-v[2])/D*3600,r=d-o.a*o.scale*1.6;if(r<bd){bd=r;b=o}}return b}
   sheet(t){const w=this.goal?'clean':'raw';if(t.pic?.w===w)return t.pic.c;const q=document.createElement('canvas');q.width=t.w;q.height=t.h;const im=new ImageData(t.w,t.h),a=t[w];for(let y=0;y<t.h;y++)im.data.set(a.subarray(y*t.w*4,(y+1)*t.w*4),(t.h-1-y)*t.w*4);q.getContext('2d').putImageData(im,0,0);t.pic={w,c:q};return q}
   crop(o,W=600,H=480){const me=this.tiles.find(t=>t.id===o.tile);if(!me)return null;const R=Math.max(26,Math.min(me.h*.45,o.a*6.5)),k=H/2/R,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#07090d';x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';
