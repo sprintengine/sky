@@ -1,0 +1,28 @@
+// The kinds of light, in order of wavelength. Text is what appears on screen.
+export const LIGHTS=[
+ {id:'gamma',name:'Gamma rays',short:'Gamma',color:'#c77dff',from:'Fermi telescope',base:'gamma',hires:1,
+  text:'Exploded stars and black holes'},
+ {id:'xray',name:'X-ray',short:'X-ray',color:'#8f8bff',from:'eROSITA telescope',base:'xray',layers:[{key:'xray',max:6,fade:[45,28]},{key:'chandra',max:11,fade:[2.5,1.2],gain:1.3}],
+  text:'Gas at millions of degrees'},
+ {id:'uv',name:'Ultraviolet',short:'UV',color:'#6f9bff',from:'GALEX telescope',base:'uv',layers:[{key:'uv',max:9,fade:[14,7],gain:1.25}],
+  text:'Young, hot stars'},
+ {id:'visible',name:'Visible light',short:'Visible',color:'#ffffff',from:'Telescope on Earth',base:'visible',stars:true,layers:[{key:'dss',max:9,fade:[26,9],gain:1.15},{key:'legacy',max:11,fade:[1.1,.45],rank:1}],
+  text:'What our eyes can see'},
+ {id:'halpha',name:'Hydrogen',short:'Hydrogen',color:'#ff5c7a',from:'Telescopes on Earth',base:'halpha',
+  text:'Glowing clouds of gas'},
+ {id:'near',name:'Near infrared',short:'Near IR',color:'#ffb35c',from:'2MASS telescopes',base:'near',hires:1,layers:[{key:'near',max:9,fade:[30,16]}],
+  text:'Stars hidden behind dust'},
+ {id:'mid',name:'Mid infrared',short:'Mid IR',color:'#ff8a4c',from:'WISE telescope',base:'mid',layers:[{key:'mid',max:8,fade:[30,16],gain:1.25}],
+  text:'Warm dust'},
+ {id:'far',name:'Far infrared',short:'Far IR',color:'#ffd27a',from:'AKARI telescope',base:'far',hires:1,layers:[{key:'far',max:5,fade:[45,28]}],
+  text:'Cold dust, where stars are born'},
+ {id:'radio',name:'Radio',short:'Radio',color:'#7fe0d8',from:'Radio dishes on Earth',base:'radio',
+  text:'Cold hydrogen gas'},
+ {id:'hubble',name:'Hubble',short:'Hubble',color:'#9fd0ff',scope:true,from:'Space telescope',under:'visible',layers:[{key:'hubble',max:14,fade:[60,30],rank:3}],
+  text:'Pictures from above our air'},
+ {id:'webb',name:'James Webb',short:'Webb',color:'#ffc94d',scope:true,from:'Near infrared',under:'visible',layers:[{key:'nircam',max:15,fade:[60,30],rank:3,mode:1,tint:[[0,0,0],[.52,.46,.42],[1,.98,.94]]},{key:'webbpr',max:14,fade:[60,30],rank:4}],
+  text:'Almost every speck is a galaxy'},
+ {id:'miri',name:'James Webb',short:'Webb MIRI',color:'#ff7a59',scope:true,from:'Mid infrared',under:'visible',layers:[{key:'miri',max:13,fade:[60,30],rank:3,mode:1,tint:[[.02,0,.03],[.85,.30,.16],[1,.93,.72]]}],
+  text:'Warm dust in galaxies'},
+];
+export const byId=Object.fromEntries(LIGHTS.map(l=>[l.id,l]));

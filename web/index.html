@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sky</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 3l11.3 6.5v13L16 29 4.7 22.5V9.5z' fill='%23ffc94d'/></svg>">
+<link rel="stylesheet" href="/style.css">
+<script src="/lib/astronomy.js"></script>
+<script type="importmap">{"imports":{"three":"/lib/three.module.js","three/addons/OrbitControls.js":"/lib/OrbitControls.js"}}</script>
+</head><body data-mode="globe">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-earth" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.5 5 11.5 0 17c-5-5.5-5-11.5 0-17"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21c4.5-5 6.5-8 6.5-11a6.5 6.5 0 1 0-13 0c0 3 2 6 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+<symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01" stroke-width="2.6"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5L12 4.5l8 7M6.5 10v9h11v-9"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" stroke-width="3"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></symbol>
+<symbol id="i-clean" viewBox="0 0 24 24"><path d="M12 4l1.700 5.3L19 11l-5.3 1.700L12 18l-1.700-5.3L5 11l5.3-1.700zM18.5 16v4M16.5 18h4"/></symbol>
+<symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3.5l7.5 4.3v8.400L12 20.5l-7.5-4.3V7.800zM4.5 7.800L12 12l7.5-4.200M12 12v8.5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
+<symbol id="i-hex" viewBox="0 0 24 24"><path d="M12 3.5l7.400 4.25v8.5L12 20.5l-7.400-4.25v-8.5z" fill="currentColor"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+<symbol id="i-split" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M12 3v18"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4.5 12H20"/></symbol>
+<symbol id="i-fly" viewBox="0 0 24 24"><path d="M12 4v16M6 14l6 6 6-6" transform="rotate(-90 12 12)"/></symbol>
+<symbol id="i-hide" viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="2.5"/></symbol>
+</defs></svg>
+<div id="stage"><canvas id="gl"></canvas><canvas id="over" tabindex="0" aria-label="The sky. Drag to look around, scroll to zoom, click to choose a spot."></canvas>
+  <div id="split" hidden><i></i></div>
+  <div id="lightCard" class="card" hidden><img id="lPic" alt=""><div><h2 id="lName"></h2><p id="lFrom"></p><p id="lText"></p></div></div>
+  <div id="rightCard" class="card" hidden><h2 id="rName"></h2></div>
+</div>
+<div class="ui card" id="globeUI"><h1>Where are you?</h1><input id="cityQ" type="search" placeholder="Town or city" autocomplete="off" spellcheck="false" aria-label="Town or city"><ul id="cities" hidden></ul><div class="row"><button class="key icon" id="geo" aria-label="Use my location" title="Use my location"><svg><use href="#i-pin"/></svg></button><button class="key gold grow" id="stand"></button></div></div>
+<div class="ui card" id="spot" hidden><h2 id="sName"></h2><p id="sText"></p><button class="key gold" id="flyBtn"><svg><use href="#i-fly"/></svg>Fly in</button></div>
+<div class="ui card" id="picker" hidden role="radiogroup" aria-label="Kind of light"></div>
+<div class="ui" id="dock"></div>
+<div class="ui" id="zoomKeys"><button class="key icon" id="zIn" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button class="key icon" id="zOut" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button></div>
+<button class="ui key icon" id="setBtn" aria-label="Settings" aria-expanded="false"><svg><use href="#i-set"/></svg></button>
+<div class="ui card" id="set" hidden>
+  <label class="sw">Star names<input type="checkbox" data-o="labels"></label><label class="sw">Constellations<input type="checkbox" data-o="lines"></label><label class="sw">Webb spots<input type="checkbox" data-o="webb" checked></label><label class="sw">Garden<input type="checkbox" data-o="garden" checked></label><label class="sw">Daylight<input type="checkbox" data-o="day"></label>
+  <label class="sl"><span>Time<b id="tNow"></b></span><input id="hours" type="range" min="-12" max="12" step="0.05" value="0"></label><label class="sl"><span>Brightness</span><input id="bright" type="range" min="0.4" max="3" step="0.02" value="1"></label><label class="sl"><span>Zoom time<b id="secsT"></b></span><input id="secs" type="range" min="6" max="60" value="18"></label>
+  <div class="row"><button class="key grow" id="vert"><svg><use href="#i-phone"/></svg>Upright</button><button class="key grow" id="hide"><svg><use href="#i-hide"/></svg>Hide <kbd>H</kbd></button></div></div>
+<aside class="ui card" id="info" hidden><button class="key icon small" id="iClose" aria-label="Close"><svg><use href="#i-x"/></svg></button><canvas id="iPic" width="400" height="400"></canvas><h2 id="iTitle"></h2><p id="iBig"></p><p id="iSub"></p><ul id="iLines"></ul>
+  <div class="row"><button class="key" id="i3d"><svg><use href="#i-cube"/></svg>3D</button><button class="key" id="iZoom"><svg><use href="#i-plus"/></svg>Closer</button><button class="key" id="askOpen">Ask Claude</button></div>
+  <div id="ask" hidden><div class="row"><input id="askQ" type="text" placeholder="What is this?" aria-label="Your question"><button class="key gold" id="askBtn">Ask</button></div><p id="askA" aria-live="polite"></p></div>
+  <details id="iMore"><summary>Data</summary><dl id="iRows"></dl><p id="iSrc"></p></details></aside>
+<div id="note" class="card" role="status" hidden><i></i><span></span></div>
+<script type="module" src="/js/main.js"></script></body></html>
