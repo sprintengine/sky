@@ -8,7 +8,10 @@ Stand under the sky that is up right now, pick a place, and fly into it in one u
 - JWST coverage: every patch of sky it has a picture of, marked on the sky, with its exact outline close up
 - Twelve kinds of light, in true wavelength order, on one slider
 - Compare any two telescopes side by side, or lay one over the other
-- Shots: save views, set the timing, play them as one camera move, save a video in 16:9 or 9:16
+- A video editor: a timeline of shots, voice, pointers and music, with scrubbing, trimming, undo and saved projects
+- Record your voice shot by shot, with your script on screen. Each shot stretches to fit what you say
+- Circles, arrows and labels that stay fixed to the sky, the size of the full Moon, and a light year counter
+- Save the finished film as an MP4 with sound, in 16:9 or 9:16, with a list of credits to paste under it
 - Remove noise from JWST pictures, and pull galaxies apart in 3D
 - Click a star or galaxy to look it up in public catalogues
 

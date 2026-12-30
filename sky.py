@@ -451,6 +451,36 @@ def ask_claude(facts, question, image, write):
 TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
          '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.bin': 'application/octet-stream', '.fits': 'application/octet-stream'}
 
+PROJECTS = Path(__file__).resolve().parent / 'projects'
+SOUND = {'.aac': 'audio/aac', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.flac': 'audio/flac', '.webm': 'audio/webm'}
+_saving = threading.Lock()
+
+def project_dir(pid):
+    if not re.fullmatch(r'[a-z0-9]{6,20}', pid or ''):
+        raise ValueError
+    return PROJECTS / pid
+
+def sound_file(pid, name):
+    if not re.fullmatch(r'[a-z0-9-]{1,40}\.[a-z0-9]{3,4}', name or '') or Path(name).suffix not in SOUND:
+        raise ValueError
+    return project_dir(pid) / name
+
+def put(f, b):
+    f.parent.mkdir(parents=True, exist_ok=True)
+    t = f.with_name(f.name + '.part')
+    t.write_bytes(b)
+    t.replace(f)
+
+def project_list():
+    out = []
+    for f in PROJECTS.glob('*/project.json') if PROJECTS.is_dir() else []:
+        try:
+            j = json.loads(f.read_bytes())
+            out.append(dict(id=f.parent.name, name=str(j.get('name', '')), shots=len(j.get('shots', [])), saved=f.stat().st_mtime))
+        except (ValueError, OSError):
+            continue
+    return sorted(out, key=lambda x: -x['saved'])
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
 
@@ -497,6 +527,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(cached('maps', url, 'jpg', 120, is_picture), 'image/jpeg', keep=True)
             if parts[0] == 'api':
                 return self.api(parts[1] if len(parts) > 1 else '', q)
+            if parts[0] == 'sound' and len(parts) == 3:
+                f = sound_file(parts[1], parts[2])
+                if not f.is_file():
+                    raise Missing
+                return self.send(f.read_bytes(), SOUND[f.suffix])
             f = (WEB / (u.path.lstrip('/') or 'index.html')).resolve()
             if WEB not in f.parents or not f.is_file():
                 return self.send(dict(error='Not found'), code=404)
@@ -520,6 +555,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(dict(_jwst))
         if what == 'cover':
             return self.send(jwst_cover())
+        if what == 'projects':
+            return self.send(project_list())
+        if what == 'project':
+            f = project_dir(q['id']) / 'project.json'
+            if not f.is_file():
+                raise Missing
+            return self.send(f.read_bytes())
         ra, dec = float(q['ra']) % 360, float(q['dec'])
         if not -90 <= dec <= 90:
             raise ValueError
@@ -541,11 +583,33 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(LOOK[q['in']](ra, dec, r))
         raise ValueError
 
+    def keep(self, path, q, b):       # the person's own videos, saved in the projects folder
+        try:
+            d = project_dir(q.get('id'))
+            with _saving:
+                if path == '/api/project':
+                    if not isinstance(json.loads(b).get('shots'), list):
+                        raise ValueError
+                    put(d / 'project.json', b)
+                elif path == '/api/sound':
+                    put(sound_file(q.get('id'), q.get('name')), b)
+                elif d.is_dir():      # removed videos are moved aside, not erased
+                    aside = PROJECTS / 'Removed'
+                    aside.mkdir(parents=True, exist_ok=True)
+                    d.rename(aside / ('%s-%d' % (d.name, time.time())))
+            self.send(dict(ok=True))
+        except OSError as e:
+            self.send(dict(error='Could not save: %s' % (e.strerror or e)), code=500)
+
     def do_POST(self):
         try:
             if not self.ours() or self.headers.get('X-Sky') != '1':
                 return self.send(dict(error='Not allowed'), code=403)
             n = int(self.headers.get('Content-Length', 0))
+            u = urllib.parse.urlsplit(self.path)
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+            if u.path in ('/api/project', '/api/sound', '/api/remove') and 0 < n < 400_000_000:
+                return self.keep(u.path, q, self.rfile.read(n))
             if self.path != '/api/ask' or not 0 < n < 6_000_000:
                 return self.send(dict(error='Bad request'), code=400)
             j = json.loads(self.rfile.read(n))

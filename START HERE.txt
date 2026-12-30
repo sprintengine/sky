@@ -23,18 +23,25 @@ Change the light
   Dimmed ones have no close-up picture of that spot.
 
 Make a video
-  1. Press Shots.
-  2. Set up a view you like and press A to add it. Do that for each view.
-  3. Under each shot, set how many seconds to fly there and how long to stay.
-  4. Press Play to watch it.
-  5. Pick 16:9 or 9:16 and press Save video. It goes to your Downloads folder.
-  You can also press H to hide the controls and record your screen while you talk.
+  Press Edit video. The timeline opens along the bottom.
+  1. Set up a view you like and press A. That is a shot. Do it again for the next one, and the camera flies between them.
+  2. Drag the edges of a shot to change how long it flies and how long it stays. Drag a shot to move it. Click the ruler to jump to any moment.
+  3. Click a shot to open its settings on the right:
+     Script     your lines, with facts you can add. Check any that say no source is saved.
+     Voice      press Record and talk. Press Space to go on to the next shot, or Stop.
+     Pointers   circles, arrows and labels. Drag them on the sky, then slide their bar on the timeline to set when they appear.
+     Size and distance   the full Moon for scale, and a light year counter.
+  4. Drop a music file anywhere on the page. Drag it to move it, drag its ends to trim it. Add more than one if you like.
+  5. Press Save video. It goes to your Downloads folder, with the sound. Keep the window in front while it saves.
+  Credits gives you a list to paste under the video.
+  Your videos and recordings are kept in the "projects" folder. Updating the app does not touch them.
 
 Keys
   H  hide or show the controls     F  full screen
   A  add this view as a shot       Space  play or pause
   C  compare                       O  overlay
-  J  JWST coverage
+  J  JWST coverage                 Delete  remove what is selected
+  Command and Z  undo
   S  sweep                         ,  and  .  step along the light slider
   Esc  go back
 

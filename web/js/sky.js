@@ -68,7 +68,7 @@ export class Sky{
     this.gal=[];const R=A.Rotation_GAL_EQJ();for(let l=0;l<360;l+=1){const v=A.RotateVector(R,new A.Vector(Math.cos(l*D),Math.sin(l*D),0,A.MakeTime(new Date())));this.gal.push([v.x,v.y,v.z])}
     this.ready=true}
   // ------------------------------------------------ time and place
-  now(){return this.clock+this.offset}
+  now(){return this.fixed??this.clock+this.offset}
   setTime(){const t=A.MakeTime(new Date(this.now())),o=this.obs=new A.Observer(this.place.lat,this.place.lon,20),R=A.Rotation_EQJ_HOR(t,o).rot;
     // rows: north, east, up (the library gives north, west, up); rot is [source][target]
     const c=i=>[R[0][i],R[1][i],R[2][i]];this.N=c(0);this.E=c(1).map(x=>-x);this.U=c(2);this.garden.u.hor.value.set(...this.N,...this.E,...this.U);
