@@ -4,7 +4,7 @@ import {Sky,vec,radec,dot,cross,norm} from './sky.js';import {byId,ORDER,CLOSE} 
 import {make,title,preview} from './jwst.js';import {at,ask,patches,NIRCAM,MIRI} from './net.js';import {pix} from './healpix.js';import {Sense,Eye} from './sense.js';import {declination} from '../lib/north.js';
 const $=id=>document.getElementById(id),D=Math.PI/180,A=window.Astronomy,ss=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},esc=q=>String(q).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('phone.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('phone.'+k,JSON.stringify(v))}catch{}}};
-const sky=window.sky=new Sky($('gl'),$('over')),sense=new Sense(),eye=new Eye($('cam'),store.get('long',66));sense.pitch=store.get('pitch',0);
+const sky=window.sky=(()=>{try{return new Sky($('gl'),$('over'))}catch(e){$('start').querySelector('h1').textContent='This browser cannot draw the sky';$('start').querySelector('p').textContent='It has 3D graphics turned off. Try Chrome or Safari on your phone.';$('bGo').hidden=$('bDrag').hidden=true;throw e}})(),sense=new Sense(),eye=new Eye($('cam'),store.get('long',66));sense.pitch=store.get('pitch',0);
 // start: the opening screen. ar: the sky around you. away: zoomed in, or on the way.
 let mode='start',cur=null,live=false,look={az:180,al:42,fov:64},blend=1,from=null,fitting=false,guide=null,solid=1,ground=1,firstTap=!store.get('flown',false),here=store.get('place',null);
 if(here)sky.place=here;Object.assign(sky.show,{lines:store.get('lines',true),labels:true,garden:false});
