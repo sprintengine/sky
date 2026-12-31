@@ -23,3 +23,9 @@ You need Python 3.9 or newer and Chrome. There is nothing else to install.
     python3 sky.py
 
 Your browser opens by itself. More in `START HERE.txt`. Picture and data credits are in `CREDITS.txt`.
+
+## On your phone
+
+Open https://sprintengine.github.io/sky/ outside, press Start and allow the camera, motion and location. Hold the phone up, then tap the sky to zoom in. If the stars are a little off, open settings and choose Line up with the real sky.
+
+The phone page is `web/phone.html`. It runs without the computer and gets its pictures straight from the telescope archives. The `gh-pages` branch holds the published copy.

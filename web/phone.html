@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Sky</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#000000"><meta name="description" content="Point your phone at the sky, tap, and zoom in to real telescope pictures.">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="referrer" content="no-referrer">
+<link rel="manifest" href="phone.webmanifest"><link rel="icon" href="img/icon-192.png"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="stylesheet" href="phone.css">
+<script>window.SKY_WEB=1</script><script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head><body data-m="start">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-list" viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h9"/></symbol>
+<symbol id="i-set" viewBox="0 0 20 20"><path d="M3 6.5h8M15.5 6.5H17M3 13.5h1.5M9 13.5h8"/><circle cx="13.2" cy="6.5" r="2.2"/><circle cx="6.8" cy="13.5" r="2.2"/></symbol>
+<symbol id="i-x" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></symbol><symbol id="i-back" viewBox="0 0 20 20"><path d="M12 4.5L6.5 10l5.5 5.5"/></symbol></defs></svg>
+<main id="stage"><video id="cam" playsinline muted autoplay></video><canvas id="gl"></canvas><canvas id="over" aria-label="The sky"></canvas><div id="pins"></div></main>
+<div id="note" role="status" hidden></div>
+<nav id="top"><button id="bBack" class="chip"><svg class="i"><use href="#i-back"/></svg>Back to the sky</button><i></i><button id="bList" class="sq" aria-label="Places"><svg class="i"><use href="#i-list"/></svg></button><button id="bSet" class="sq" aria-label="Settings"><svg class="i"><use href="#i-set"/></svg></button></nav>
+
+<section id="start" class="bar"><h1>Point at the sky, then tap to zoom in</h1><p>Uses your camera, compass and location. They stay on your phone.</p><button id="bGo" class="btn main">Start</button><button id="bDrag" class="btn">Look around by dragging</button></section>
+
+<section id="land"><h2 id="lName"></h2><p id="lFar"></p><div id="lights" role="slider" tabindex="0" aria-label="Kind of light" aria-valuemin="0"><b></b></div><p id="lCap"></p><button id="bNear" class="btn" hidden></button></section>
+
+<section id="guide" class="bar" hidden><div class="line"><div><h2 id="gName"></h2><p id="gSay"></p></div><button id="gX" class="sq" aria-label="Stop looking"><svg class="i"><use href="#i-x"/></svg></button></div><button id="gGo" class="btn main">Zoom in</button></section>
+<section id="fit" class="bar" hidden><h2>Line up</h2><p>Drag until the Moon or a bright star sits on the real one. Pinch to match the size.</p><div class="two"><button id="fReset" class="btn">Reset</button><button id="fDone" class="btn main">Done</button></div></section>
+
+<section id="places" class="sheet" hidden><header><h2>Places</h2><button class="sq x" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header><div id="rows"></div></section>
+<section id="settings" class="sheet" hidden><header><h2>Settings</h2><button class="sq x" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+<label class="set"><span>Camera picture<small>Turn it off when it is too dark to see much</small></span><input type="checkbox" id="oCam"></label>
+<label class="set"><span>Constellations</span><input type="checkbox" id="oLines"></label>
+<label class="set"><span>Every JWST photo<small>An orange dot for each one</small></span><input type="checkbox" id="oCover"></label>
+<button class="set" id="oFit"><span>Line up with the real sky</span></button>
+<button class="set" id="oGps"><span>Use my location<small id="where"></small></span></button>
+<div class="set col"><input type="search" id="city" placeholder="Or type a town" aria-label="Town" autocomplete="off"><div id="cities"></div><p class="cr"><a href="CREDITS.txt" target="_blank" rel="noopener">Picture credits</a></p></div></section>
+<script src="lib/astronomy.js"></script><script type="module" src="js/phone.js"></script></body></html>

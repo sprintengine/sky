@@ -1,12 +1,12 @@
 Pictures and data
 Gamma: NASA/DOE/Fermi LAT. X-ray: MAXI, JAXA/RIKEN; eROSITA DR1, MPE; Chandra, NASA/CXC/SAO. Ultraviolet: GALEX, NASA/STScI.
-Visible: Gaia, ESA/Gaia/DPAC; Digitized Sky Survey, STScI/NASA, coloured by CDS; DESI Legacy Imaging Surveys.
+Visible: Gaia, ESA/Gaia/DPAC; Digitized Sky Survey, STScI/NASA, coloured by CDS; DESI Legacy Imaging Surveys; Pan-STARRS1, IfA/STScI; SkyMapper DR4, ANU.
 Hydrogen: D. Finkbeiner (2003), from WHAM, VTSS and SHASSA. Near infrared: 2MASS, UMass/IPAC-Caltech/NASA/NSF.
 Mid infrared: IRAS, reprocessed as IRIS; WISE, NASA/JPL-Caltech/UCLA. Far infrared: AKARI, ISAS/JAXA; Herschel, ESA.
 Radio: HI4PI Collaboration (2016); NVSS, NRAO/AUI; Rapid ASKAP Continuum Survey (RACS), CSIRO.
 Landmark pictures: Hubble, James Webb, Digitized Sky Survey, WISE, 2MASS and SDSS, as credited here.
 Hubble: NASA, ESA, STScI. James Webb: NASA, ESA, CSA, STScI, through ESA's eJWST and the DAWN JWST Archive (Cosmic Dawn Center).
-JWST target names and dates: ESA eJWST archive.
+JWST target names and dates: ESA eJWST archive and ESASky.
 Sky tiles served by CDS, Strasbourg, ESA and CSIRO. Catalogues: Gaia DR3; Duncan (2022); GLADE+, Dalya et al. (2022); SIMBAD and VizieR, CDS.
 Distances use a flat universe with H0 = 67.66 and matter 0.3111 (Planck 2018).
 Earth pictures: NASA.
@@ -14,6 +14,7 @@ Earth pictures: NASA.
 Software and files included
 three.js (MIT). astronomy-engine, Don Cross (MIT). d3-celestial star data, Olaf Frohn (BSD 3-Clause).
 Town list from GeoNames (CC BY 4.0) through all-the-cities. mp4-muxer, Vanilagy (MIT). Fonts: Geist, Vercel, and Alegreya SC (SIL Open Font License).
+Magnetic north: geomagnetism, Natural Atlas (Apache 2.0), with the World Magnetic Model 2025, NOAA/NCEI and BGS.
 Camera path: van Wijk and Nuij (2003), Smooth and efficient zooming and panning.
 
 Toolkit pictures

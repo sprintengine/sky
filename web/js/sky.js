@@ -1,7 +1,7 @@
 // The sky: camera, light sets, garden, stars, planets, labels.
 import * as T from 'three';
 import {Tiles} from './tiles.js';import {pix} from './healpix.js';
-import {LIGHTS,byId} from './lights.js';
+import {LIGHTS,byId} from './lights.js';import {at,WEB} from './net.js';
 const A=window.Astronomy,D=Math.PI/180;
 export const vec=(ra,de)=>[Math.cos(de*D)*Math.cos(ra*D),Math.cos(de*D)*Math.sin(ra*D),Math.sin(de*D)];
 export const radec=v=>[((Math.atan2(v[1],v[0])/D)+360)%360,Math.asin(Math.max(-1,Math.min(1,v[2]/Math.hypot(...v))))/D];
@@ -20,9 +20,9 @@ const glide=t=>{const a=.22,v=1/(1-a);return t<a?v*t*t/(2*a):t>1-a?1-v*(1-t)*(1-
 export class Sky{
   constructor(gl,over){
     this.over=over;this.ctx=over.getContext('2d');
-    const r=this.r=new T.WebGLRenderer({canvas:gl,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:true});T.ColorManagement.enabled=false;r.outputColorSpace=T.LinearSRGBColorSpace;r.autoClear=false;r.setClearColor(0,0);
+    const r=this.r=new T.WebGLRenderer({canvas:gl,antialias:false,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:!WEB});T.ColorManagement.enabled=false;r.outputColorSpace=T.LinearSRGBColorSpace;r.autoClear=false;r.setClearColor(0,0);
     this.cam=new T.PerspectiveCamera(75,1,.01,10);this.place={name:'Dublin, Ireland',lat:53.35,lon:-6.26};this.offset=0;this.rate=1;this.clock=Date.now();
-    this.dir=[1,0,0];this.fov=72;this.light='visible';this.other=null;this.mix=1;this.wipe=.5;this.how='mix';this.hand=false;this.over_=.7;this.nat=1;this.natural=true;this.bright=1;this.show={labels:false,lines:false,webb:true,names:true,garden:true,day:false,milky:true};
+    this.dir=[1,0,0];this.fov=72;this.light='visible';this.other=null;this.mix=1;this.wipe=.5;this.how='mix';this.hand=false;this.over_=.7;this.nat=1;this.natural=true;this.bright=1;this.show={labels:false,lines:false,webb:true,names:true,garden:!WEB,day:false,milky:true};
     this.stars=[];this.bodies=[];this.webbSpots=[];this.fly=null;this.extra=new T.Group();this.extra.visible=false;this.clean=0;this.t0=performance.now();
     this.view={};this.build();this.setTime();this.look(200,24);
   }
@@ -36,24 +36,24 @@ export class Sky{
     this.sets.webb.scene.add(this.extra);this.extraLight='webb';
     this.base=mk(`uniform sampler2D map;uniform float dim,lod;${RAY}void main(){vec3 d=ray();d.y=d.y<0.?min(d.y,-2e-5):max(d.y,2e-5);float ra=atan(d.y,d.x);vec2 q=vec2(1.-ra/(2.*PI),.5+asin(clamp(d.z,-1.,1.))/PI);gl_FragColor=vec4(textureLod(map,q,lod).rgb*dim,1.);}`,{map:{value:null},dim:{value:1},lod:{value:0},cam:this.uCam,tanf:this.uTan});
     this.maps={};
-    this.comp=mk(`uniform sampler2D A,B;uniform float mixv,wipe,cmp,bright,day,seed;uniform vec3 sun,zen;${RAY}
+    this.comp=mk(`uniform sampler2D A,B;uniform float mixv,wipe,cmp,bright,day,seed,solid,ground;uniform vec3 sun,zen;${RAY}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
       void main(){vec3 a=texture2D(A,u).rgb,b=texture2D(B,u).rgb;vec3 c=cmp>1.5?1.-(1.-a)*(1.-b*mixv):mix(a,b,cmp>.5?step(wipe,u.x):mixv);
       c=1.-pow(1.-clamp(c,0.,1.),vec3(bright));
       if(day>0.){vec3 d=ray();float al=dot(d,zen),s=max(dot(d,sun),0.);vec3 sky=mix(vec3(.62,.76,.92),vec3(.13,.32,.68),pow(clamp(al,0.,1.),.45));sky+=vec3(1.,.9,.7)*(pow(s,40.)*.35+pow(s,900.)*1.);float e=clamp(sun.z,0.,1.);c=mix(c,sky,day);}
-      c+=(h(u)-.5)/255.;gl_FragColor=vec4(c,1.);}`,{A:{value:null},B:{value:null},mixv:{value:1},wipe:{value:.5},cmp:{value:0},bright:{value:1},day:{value:0},seed:{value:0},sun:{value:new T.Vector3()},zen:{value:new T.Vector3()},cam:this.uCam,tanf:this.uTan});
+      if(ground>0.){float up=smoothstep(-.012,.07,dot(ray(),zen));c*=mix(1.,up,ground);c+=vec3(.022,.025,.030)*(1.-up)*ground*solid;}c+=(h(u)-.5)/255.;gl_FragColor=vec4(c,max(solid,max(c.r,max(c.g,c.b))));}`,{A:{value:null},B:{value:null},mixv:{value:1},wipe:{value:.5},cmp:{value:0},bright:{value:1},day:{value:0},seed:{value:0},solid:{value:1},ground:{value:0},sun:{value:new T.Vector3()},zen:{value:new T.Vector3()},cam:this.uCam,tanf:this.uTan});
     this.garden=mk(`uniform sampler2D map;uniform mat3 hor;uniform float on,day,t,lod;${RAY}
       void main(){vec3 d=hor*ray();float al=asin(clamp(d.z,-1.,1.))*180./PI,az=atan(d.y,d.x)*180./PI;float leaf=smoothstep(3.,24.,al)*.12;az+=leaf*(sin(az*.35+t*.9)+.6*sin(al*.9-t*1.4));
       float x=fract((az-60.)/360.),y=(al+45.)/107.;vec4 c=vec4(0.);if(y<1.){c=textureLod(map,vec2(x,max(y,.004)),lod);if(y<.004)c=vec4(c.rgb*exp((y-.004)*3.),1.);}
       vec3 n=pow(c.rgb,vec3(.80))*vec3(1.42,1.58,1.62)+vec3(.010,.018,.030)*c.a;c.rgb=mix(min(n,1.),1.-exp(-c.rgb*vec3(4.2,4.4,3.4)),day);float a=c.a*on;gl_FragColor=vec4(c.rgb*a,a);}`,{map:{value:null},hor:{value:new T.Matrix3()},on:{value:1},day:{value:0},t:{value:0},lod:{value:0},cam:this.uCam,tanf:this.uTan});
     Object.assign(this.garden.mat,{blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor});
-    tex('/img/garden.webp',t=>{t.anisotropy=8;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;this.garden.u.map.value=t;const c=document.createElement('canvas');c.width=720;c.height=214;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(t.image,0,0,720,214);this.cover=x.getImageData(0,0,720,214).data});
+    if(!WEB)tex(at('img/garden.webp'),t=>{t.anisotropy=8;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;this.garden.u.map.value=t;const c=document.createElement('canvas');c.width=720;c.height=214;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(t.image,0,0,720,214);this.cover=x.getImageData(0,0,720,214).data});
     this.useMap('visible');
     this.rt=[0,1].map(()=>new T.WebGLRenderTarget(4,4,{depthBuffer:false}));
   }
-  useMap(id){if(this.maps[id])return this.maps[id];const L=byId[id],m=this.maps[id]={t:null};tex(`/img/sky_${L.base}.jpg`,t=>{m.t=m.t||t;if(L.hires&&!this.offline)tex(`/allsky/${L.base}`,b=>{m.t=b;t.dispose()})});return m}
+  useMap(id){if(this.maps[id])return this.maps[id];const L=byId[id],m=this.maps[id]={t:null};tex(at(`img/sky_${L.base}.jpg`),t=>{m.t=m.t||t;if(L.hires&&!this.offline&&!WEB)tex(`/allsky/${L.base}`,b=>{m.t=b;t.dispose()})});return m}
   async load(){
-    const[bin,js]=await Promise.all([fetch('/data/stars.bin').then(r=>r.arrayBuffer()),fetch('/data/sky.json').then(r=>r.json())]);this.info=js;
+    const[bin,js]=await Promise.all([fetch(at('data/stars.bin')).then(r=>r.arrayBuffer()),fetch(at('data/sky.json')).then(r=>r.json())]);this.info=js;
     const a=new Float32Array(bin),n=a.length/4,p=new Float32Array(n*3),c=new Float32Array(n*3),m=new Float32Array(n);
     const col=bv=>{const k=[[-.3,.62,.76,1],[.3,.95,.97,1],[.8,1,.9,.78],[1.8,1,.70,.42]];bv=Math.max(-.3,Math.min(1.79,bv));let i=0;while(bv>k[i+1][0])i++;const f=(bv-k[i][0])/(k[i+1][0]-k[i][0]);return[1,2,3].map(j=>k[i][j]*(1-f)+k[i+1][j]*f)};
     for(let i=0;i<n;i++){p.set(vec(a[i*4],a[i*4+1]),i*3);m[i]=a[i*4+2];c.set(col(a[i*4+3]),i*3)}
@@ -83,11 +83,11 @@ export class Sky{
   flyTo(v,fov,secs=16,o={}){v=norm(v);const a=o.from||{dir:this.dir.slice(),fov:this.fov},ang=Math.acos(Math.max(-1,Math.min(1,dot(a.dir,v))))/D;this.fly={a:a.dir,b:v,ang,path:route(a.fov,fov,ang),s:0,T:secs,play:true,...o};this.natural=true}
   stopFly(){this.fly=null;this.waiting=false}
   flyAt(s){const F=this.fly;F.s=s;const e=glide(ss(s,0,1)*.45+s*.55),[u,w]=F.path(e),ang=F.ang*D;F.e=e;
-    if(ang>1e-9){const n=Math.sin(ang);this.dir=n<1e-6?norm(F.a.map((x,i)=>x*(1-u)+F.b[i]*u)):norm(F.a.map((x,i)=>(x*Math.sin((1-u)*ang)+F.b[i]*Math.sin(u*ang))/n))}else this.dir=F.b.slice();this.fov=Math.min(100,w);F.each&&F.each(e,s)}
-  drag(dx,dy){const k=this.fov/this.h,[al,az]=this.altaz(this.dir),a=Math.max(-88.5,Math.min(88.5,al+dy*k)),z=az-dx*k/Math.max(.4,Math.cos(al*D));this.dir=this.fromAltaz(a,z)}
+    if(ang>1e-9){const n=Math.sin(ang);this.dir=n<1e-6?norm(F.a.map((x,i)=>x*(1-u)+F.b[i]*u)):norm(F.a.map((x,i)=>(x*Math.sin((1-u)*ang)+F.b[i]*Math.sin(u*ang))/n))}else this.dir=F.b.slice();if(this.up)this.up=norm(this.up.map((x,i)=>x-this.dir[i]*dot(this.up,this.dir)));this.fov=Math.min(100,w);F.each&&F.each(e,s)}
+  drag(dx,dy){if(this.up){const k=2*this.tan/this.h;this.dir=norm(this.dir.map((d,i)=>d-this.X[i]*dx*k+this.Y[i]*dy*k));this.up=norm(this.up.map((x,i)=>x-this.dir[i]*dot(this.up,this.dir)));return}const k=this.fov/this.h,[al,az]=this.altaz(this.dir),a=Math.max(-88.5,Math.min(88.5,al+dy*k)),z=az-dx*k/Math.max(.4,Math.cos(al*D));this.dir=this.fromAltaz(a,z)}
   zoom(f,x,y){const n=Math.max(.0012,Math.min(115,this.fov*f));if(x!==undefined&&f<1&&this.fov<60){const p=this.unproject(x,y);this.fov=n;this.sync();const q=this.unproject(x,y);this.dir=norm(this.dir.map((d,i)=>d+p[i]-q[i]))}else this.fov=n;this.last_zoom=performance.now()}
   size(w,h,dpr){this.w=w;this.h=h;this.dpr=dpr;this.r.setPixelRatio(dpr);this.r.setSize(w,h,false);for(const t of this.rt)t.setSize(Math.round(w*dpr),Math.round(h*dpr));this.over.width=w*dpr;this.over.height=h*dpr;this.cam.aspect=w/h}
-  sync(){const c=this.cam;c.fov=this.fov;c.near=.05;c.far=5;let up=this.U;if(Math.abs(dot(up,this.dir))>.99995)up=this.N;c.up.set(...up);c.position.set(0,0,0);c.lookAt(...this.dir);c.updateProjectionMatrix();c.updateMatrixWorld(true);{const t=this.base?.u.map.value;if(t?.image)this.base.u.lod.value=Math.max(0,Math.log2(t.image.width/360*this.fov/(this.h*this.dpr)))}
+  sync(){const c=this.cam;c.fov=this.fov;c.near=.05;c.far=5;let up=this.up||this.U;if(!this.up&&Math.abs(dot(up,this.dir))>.99995)up=this.N;c.up.set(...up);c.position.set(0,0,0);c.lookAt(...this.dir);c.updateProjectionMatrix();c.updateMatrixWorld(true);{const t=this.base?.u.map.value;if(t?.image)this.base.u.lod.value=Math.max(0,Math.log2(t.image.width/360*this.fov/(this.h*this.dpr)))}
     const e=c.matrixWorld.elements;this.uCam.value.set(e[0],e[4],e[8],e[1],e[5],e[9],e[2],e[6],e[10]);const t=Math.tan(this.fov*D/2);this.uTan.value.set(t*this.w/this.h,t);this.X=[e[0],e[1],e[2]];this.Y=[e[4],e[5],e[6]];this.tan=t}
   project(v){const z=dot(v,this.dir);if(z<=.02)return null;const k=this.h/2/this.tan/z;return[this.w/2+dot(v,this.X)*k,this.h/2-dot(v,this.Y)*k]}
   unproject(x,y){const k=this.tan*2/this.h,a=(x-this.w/2)*k,b=-(y-this.h/2)*k;return norm([0,1,2].map(i=>this.dir[i]+this.X[i]*a+this.Y[i]*b))}
@@ -105,14 +105,14 @@ export class Sky{
     const f=this.fov,h=this.h*this.dpr;for(const id of[this.light,this.how==='mix'&&this.mix>=1?null:this.other]){if(!id)continue;for(const S of[this.sets[id],byId[id].scope?this.sets[byId[id].under]:null])if(S)for(const l of S.layers)if(f<l.fade[0]&&this.points5().some(v=>{for(let o=l.order(f,h);o>=l.min;o--){const t=l.map.get(o*1e10+pix(o,v));if(t?.state==='wait')return true;if(t?.state==='ok'||t?.state==='none'||t?.state==='fail')return false}return false}))return true}return false}
   points5(k=1){const x=this.tan*this.w/this.h*.8*k,y=this.tan*.8*k;return[[0,0],[x,y],[-x,y],[x,-y],[-x,-y]].map(p=>norm([0,1,2].map(i=>this.dir[i]+this.X[i]*p[0]+this.Y[i]*p[1])))}
   drawSet(id,rt,now,time){const r=this.r,L=byId[id],s=this.sets[id];r.setRenderTarget(rt);r.clear();const asp=this.w/this.h,bid=L.base?id:L.under,m=this.useMap(bid),q=.42+.58*this.nat,dim=L.scope?q*(id===this.extraLight?1-this.clean*.9:1):1;
-    if(m.t){this.base.u.map.value=m.t;this.base.u.dim.value=dim*(L.layers&&bid!=='visible'?ss(this.fov,.7,3):1)*(bid==='visible'?1-ss(-this.fov,-9,-2.5)*this.seen('visible'):bid==='mid'||bid==='uv'||bid==='xray'?1-.85*ss(-this.fov,-24,-12)*this.seen(bid):1);r.render(this.base,this.cam)}
+    if(m.t){this.base.u.map.value=m.t;this.base.u.dim.value=dim*(this.haze??1)*(L.layers&&bid!=='visible'?ss(this.fov,.7,3):1)*(bid==='visible'?1-ss(-this.fov,-9,-2.5)*this.seen('visible'):bid==='mid'||bid==='uv'||bid==='xray'?1-.85*ss(-this.fov,-24,-12)*this.seen(bid):1);r.render(this.base,this.cam)}
     if((L.stars||L.scope)&&this.points){this.starU.on.value=(L.scope?.55+.45*this.nat:1)*ss(this.fov,4,16);if(this.starU.on.value>.01)r.render(this.points,this.cam)}
     if(L.scope){const u=this.sets[L.under];for(const l of u.layers)l.update(this.dir,this.fov,asp,this.h*this.dpr,now,(.34+.66*this.nat)*(id===this.extraLight?1-this.clean*.92:1));r.render(u.scene,this.cam)}
     for(const l of s.layers)l.update(this.dir,this.fov,asp,this.h*this.dpr,now,id===this.extraLight&&this.extra.visible&&this.extra.children.length?1-this.clean*.97:1);
     this.pending+=s.layers.reduce((a,l)=>a+(l.group.visible?l.pending:0),0);r.render(s.scene,this.cam);r.setRenderTarget(null)}
   frame(ms){const dt=Math.min(.1,(ms-(this.last||ms))/1000);this.last=ms;const now=this.vnow??performance.now(),time=(now-this.t0)/1000;
     const was=[this.N,this.E,this.U];this.clock+=dt*1000*this.rate;this.setTime();
-    if(this.fov>15&&!this.fly){const d=this.dir;this.dir=norm([0,1,2].map(i=>this.N[i]*dot(d,was[0])+this.E[i]*dot(d,was[1])+this.U[i]*dot(d,was[2])))}
+    if(this.fov>15&&!this.fly&&!this.up){const d=this.dir;this.dir=norm([0,1,2].map(i=>this.N[i]*dot(d,was[0])+this.E[i]*dot(d,was[1])+this.U[i]*dot(d,was[2])))}
     this.coverage(dt);if(this.fly&&this.fly.play){const F=this.fly;let want=1;if(F.main&&!F.free){const g=Math.max(this.lag(1),this.lag(.72)-1);want=g<=1?1:g===2?.45:0;if(want<.2){F.held=(F.held||0)+dt;if(F.held>20)F.free=true}}F.flow=(F.flow??1)+(want-(F.flow??1))*Math.min(1,dt*(want?1.6:3.2));this.waiting=F.main&&want<.2&&F.flow<.25;this.flyAt(Math.min(1,F.s+dt/F.T*(F.flow<.02?0:F.flow)));if(F.s>=1){this.fly=null;this.waiting=false;F.done&&F.done()}}
     this.sync();this.pending=0;
     this.starU&&(this.starU.t.value=time,this.starU.px.value=this.dpr*Math.max(.8,Math.min(1.5,this.h/900)),this.starU.lim.value=6.4+2.2*ss(-this.fov,-70,-12));
@@ -126,7 +126,7 @@ export class Sky{
     if(this.gardenOn>.004&&this.garden.u.map.value){this.garden.u.on.value=this.gardenOn;this.garden.u.day.value=day;this.garden.u.t.value=time;this.garden.u.lod.value=Math.max(0,Math.log2(18*this.fov/(this.h*this.dpr))-.1);this.r.render(this.garden,this.cam)}
     this.labels(time)}
   leaf(al,az){if(al>=62)return 0;if(al<-1)return 1;if(!this.cover)return 0;const x=Math.floor((((az-60)%360+360)%360)*2),y=Math.min(213,Math.floor((62-al)*2));return this.cover[(y*720+x)*4+3]/255}
-  blocked(v){if(!(this.gardenOn>.3))return false;const[al,az]=this.altaz(v);return this.leaf(al,az)>.55}
+  blocked(v){if(this.comp.u.ground.value>.5)return dot(v,this.U)<.005;if(!(this.gardenOn>.3))return false;const[al,az]=this.altaz(v);return this.leaf(al,az)>.55}
   labels(time){const c=this.ctx,k=this.dpr,W=this.w,H=this.h;c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,W,H);if(!this.ready)return;const S=this.show,wide=ss(this.fov,6,14);
     const text=(s,x,y,a,f='600 14px Geist',al='left')=>{c.font=f;c.textAlign=al;c.globalAlpha=a;c.shadowColor='rgba(0,0,0,.9)';c.shadowBlur=6;c.fillText(s,x,y);c.shadowBlur=0;c.globalAlpha=1};
     c.fillStyle='#e8edf8';
@@ -134,10 +134,10 @@ export class Sky{
     // Sun, Moon, planets
     for(const b of this.bodies){if(this.blocked(b.v))continue;const s=this.project(b.v);if(!s||s[0]<-80||s[1]<-80||s[0]>W+80||s[1]>H+80)continue;const L=byId[this.light],vis=L.id==='visible'||L.id==='near';
       const rad=b.size?Math.max(b.name==='Moon'?7:9,b.size/2*H/this.fov):Math.max(1.4,3.4-b.mag*.42);
-      if(vis){c.save();if(b.name==='Moon'){const g=c.createRadialGradient(s[0],s[1],rad,s[0],s[1],rad*4.5);g.addColorStop(0,`rgba(210,220,240,${.05+.3*b.lit})`);g.addColorStop(1,'rgba(200,215,240,0)');c.fillStyle=g;c.beginPath();c.arc(s[0],s[1],rad*4.5,0,7);c.fill();
+      const big=vis&&this.globe&&this.globe(c,b,s,H/this.fov);if(vis&&!big){c.save();if(b.name==='Moon'){const g=c.createRadialGradient(s[0],s[1],rad,s[0],s[1],rad*4.5);g.addColorStop(0,`rgba(210,220,240,${.05+.3*b.lit})`);g.addColorStop(1,'rgba(200,215,240,0)');c.fillStyle=g;c.beginPath();c.arc(s[0],s[1],rad*4.5,0,7);c.fill();
           const sun=this.project(this.bodies[0].v),t=norm([0,1,2].map(i=>this.bodies[0].v[i]-b.v[i]*dot(this.bodies[0].v,b.v))),an=Math.atan2(-dot(t,this.Y),dot(t,this.X));c.translate(s[0],s[1]);c.rotate(an);c.fillStyle='#1a1e29';c.beginPath();c.arc(0,0,rad,0,7);c.fill();const f=1-2*b.lit;c.fillStyle='#ece8dc';c.beginPath();c.arc(0,0,rad,-Math.PI/2,Math.PI/2);c.ellipse(0,0,Math.abs(f)*rad,rad,0,Math.PI/2,-Math.PI/2,f>0);c.fill()}
         else{const R=rad*(b.name==='Sun'?5:3.2),g=c.createRadialGradient(s[0],s[1],0,s[0],s[1],R),col={Sun:'255,236,190',Mars:'255,170,120',Jupiter:'255,240,215',Saturn:'250,226,175',Venus:'255,252,240',Mercury:'230,220,210',Uranus:'190,235,240',Neptune:'160,190,255'}[b.name],p=Math.min(1,Math.max(.3,1.1-b.mag*.12));g.addColorStop(0,`rgba(${col},${p})`);g.addColorStop(.24,`rgba(${col},${p*.9})`);g.addColorStop(.42,`rgba(${col},${p*.18})`);g.addColorStop(1,`rgba(${col},0)`);c.globalCompositeOperation='lighter';c.fillStyle=g;c.beginPath();c.arc(s[0],s[1],R,0,7);c.fill()}c.restore();c.fillStyle='#e8edf8'}
-      if(b.mag<6||this.fov<20)text(b.name,s[0]+rad+7,s[1]+5,.9)}
+      if(!big&&(b.mag<6||this.fov<20))text(b.name,s[0]+rad+7,s[1]+5,.9)}
     if(S.labels&&wide>0&&this.info){const lim=this.fov>60?1.35:this.fov>30?2.4:4;for(const n of this.info.names){if(n[3]>lim)continue;const v=vec(n[1],n[2]);if(this.blocked(v))continue;const s=this.project(v);if(s)text(n[0],s[0]+9,s[1]+4,.62*wide,'500 13px Geist')}}
     if(S.labels&&this.gardenOn>.4&&this.fov>25)for(const[n,z]of[['North',0],['East',90],['South',180],['West',270]]){const s=this.project(this.fromAltaz(-2.2,z));if(s)text(n,s[0],s[1],.75,'600 14px Geist','center')}
     // every place JWST has photographed, shown while looking with JWST

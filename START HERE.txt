@@ -58,3 +58,6 @@ Keys
 Ask Claude (optional)
   "What am I looking at?" appears if Claude Code is installed on this computer.
   It uses the account you are signed in to there. If it says you are not signed in, type  claude  in Terminal and sign in once.
+
+On your phone
+  Nothing to install. Open https://sprintengine.github.io/sky/ outside, press Start, hold the phone up and tap the sky.
