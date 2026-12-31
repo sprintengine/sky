@@ -29,8 +29,18 @@ Make a video
   3. Click a shot to open its settings on the right:
      Script     your lines, with facts you can add. Check any that say no source is saved.
      Voice      press Record and talk. Press Space to go on to the next shot, or Stop.
-     Pointers   circles, arrows and labels. Drag them on the sky, then slide their bar on the timeline to set when they appear.
-     Size and distance   the full Moon for scale, and a light year counter.
+  Bring things in: the Toolkit is on the left while you edit.
+     Drag the Moon, Earth, the Sun, a planet, the Solar System, the Milky Way or a black hole onto the picture.
+     Drag it to move it. Drag its corner to resize it.
+     Click it for its settings: how big it should be, and labels for diameter, radius, circumference and distance.
+       As it looks from Earth       the true size on the sky (Moon and Sun)
+       Beside the place you are at  the true size, as if it were that far away
+       To scale with each other     everything set to this shares one scale
+       Any size                     your choice. The label then says it is not to scale
+     Circle, arrow, ruler, label, text and light year counter work the same way.
+     Add, or drop a picture file on the page, to use your own. Type its real width and it can be to scale too.
+     To bring something in as you talk, press its number while you record your voice.
+     To set it by hand, slide its bar on the timeline.
   4. Drop a music file anywhere on the page. Drag it to move it, drag its ends to trim it. Add more than one if you like.
   5. Press Save video. It goes to your Downloads folder, with the sound. Keep the window in front while it saves.
   Credits gives you a list to paste under the video.

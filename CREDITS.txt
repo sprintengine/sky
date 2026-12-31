@@ -15,3 +15,10 @@ Software and files included
 three.js (MIT). astronomy-engine, Don Cross (MIT). d3-celestial star data, Olaf Frohn (BSD 3-Clause).
 Town list from GeoNames (CC BY 4.0) through all-the-cities. mp4-muxer, Vanilagy (MIT). Fonts: Geist, Vercel, and Alegreya SC (SIL Open Font License).
 Camera path: van Wijk and Nuij (2003), Smooth and efficient zooming and panning.
+
+Toolkit pictures
+  Earth: Apollo photograph, NASA. Mars, Venus, Jupiter, Saturn, Neptune and Pluto: NASA 3D Resources maps, redrawn as globes.
+  Moon and Sun: Solar System Scope textures (www.solarsystemscope.com/textures), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ Changed: redrawn as globes.
+  Uranus, Saturn's rings, the Solar System, the Milky Way, the black hole and the neutron star are drawings made for this app.
+  Sizes and distances: NASA Planetary Fact Sheet and Sun Fact Sheet, NSSDCA. Milky Way width: science.nasa.gov.
+  The black hole's width is worked out from about 4 million Suns. The neutron star's width is the usual rounded figure, with no single source saved.

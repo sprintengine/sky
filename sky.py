@@ -452,7 +452,7 @@ TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=u
          '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.bin': 'application/octet-stream', '.fits': 'application/octet-stream'}
 
 PROJECTS = Path(__file__).resolve().parent / 'projects'
-SOUND = {'.aac': 'audio/aac', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.flac': 'audio/flac', '.webm': 'audio/webm'}
+SOUND = {'.png': 'image/png', '.aac': 'audio/aac', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.flac': 'audio/flac', '.webm': 'audio/webm'}
 _saving = threading.Lock()
 
 def project_dir(pid):
