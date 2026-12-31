@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset=utf-8><title>Checking archives 2</title><pre id=o style="white-space:pre-wrap"></pre><script>
+const M='https://alasky.cds.unistra.fr/MocServer/query?get=record&fmt=json&fields=ID,hips_service_url*,hips_tile_format,hips_order,hips_status*&expr=';
+const q="SELECT TOP 3 target_name,t_min,s_ra,s_dec FROM ";
+const T={
+erass:M+encodeURIComponent('ID=*eRASS*'),erass2:M+encodeURIComponent('ID=*erosita*'),legacy:M+encodeURIComponent('ID=*DESI-Legacy-Surveys/DR10/color'),rosat:M+encodeURIComponent('ID=*ROSAT*'),xmm:M+encodeURIComponent('ID=ESAVO/P/XMM/*RGB*'),pr:M+encodeURIComponent('ID=CDS/P/JWST/EPO'),
+mast:'https://mast.stsci.edu/api/v0/invoke?request='+encodeURIComponent(JSON.stringify({service:'Mast.Caom.Filtered.Position',format:'json',params:{columns:'target_name,t_min,filters,obs_id',filters:[{paramName:'obs_collection',values:['JWST']},{paramName:'dataproduct_type',values:['image']}],position:'83.822,-5.391,0.02'},pagesize:3,page:1})),
+masttap:'https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?LANG=ADQL&FORMAT=json&REQUEST=doQuery&QUERY='+encodeURIComponent("SELECT TOP 3 target_name,t_min FROM ivoa.obscore WHERE obs_collection='JWST'"),
+esasky:'https://sky.esa.int/esasky-tap/tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=json&QUERY='+encodeURIComponent("SELECT TOP 3 table_name FROM tap_schema.tables WHERE table_name LIKE '%jwst%'"),
+cadc:'https://ws.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/argus/sync?LANG=ADQL&FORMAT=csv&REQUEST=doQuery&QUERY='+encodeURIComponent("SELECT TOP 3 target_name,t_min FROM ivoa.ObsCore WHERE obs_collection='JWST'"),
+aro:'https://jwst.esac.esa.int/server/tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT%20TOP%202%20target_name%20FROM%20jwst.archive'};
+(async()=>{for(const k in T){let r;const t=performance.now();try{const x=await fetch(T[k],{signal:AbortSignal.timeout(25000)});const b=await x.text();r=x.status+' '+b.length+' '+b.slice(0,1500)}catch(e){r='BLOCKED '+e.message}o.textContent+='## '+k+': '+r+' '+Math.round(performance.now()-t)+'ms\n'}o.textContent+='done'})()</script>
