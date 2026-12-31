@@ -5,7 +5,7 @@ const L=(id,name,ra,dec,fov,far,line,lights,group,o={})=>({id,name,ra,dec,fov,fa
 export const GROUPS=['In our galaxy','Other galaxies','Deep space'];
 export const LANDMARKS=[
  L('pillars','Pillars of Creation',274.72,-13.845,.055,'6,500 light years','Towers of gas and dust where stars are forming',['hubble','webb','visible','mid'],0),
- L('orion','Orion Nebula',83.822,-5.391,.45,'1,350 light years','The nearest big star nursery to us',['hubble','mid','visible','halpha'],0),
+ L('orion','Orion Nebula',83.822,-5.391,.45,'1,350 light years','The nearest big star nursery to us',['hubble','near','visible','halpha'],0),
  L('cliffs','Cosmic Cliffs',159.22,-58.62,.07,'7,600 light years','The edge of a giant hollow carved by young stars',['webb','hubble','visible','mid'],0),
  L('crab','Crab Nebula',83.633,22.0145,.12,'6,500 light years','A star people saw explode in the year 1054',['webb','xray','hubble','visible'],0),
  L('casa','Cassiopeia A',350.866,58.812,.13,'11,000 light years','What is left of a star that blew apart',['webb','xray','mid','visible'],0),
@@ -14,10 +14,10 @@ export const LANDMARKS=[
  L('horsehead','Horsehead Nebula',85.25,-2.44,.3,'1,300 light years','A cloud of dark dust in front of glowing gas',['visible','hubble','mid','near'],0),
  L('rho','Rho Ophiuchi',246.6,-24.39,.1,'390 light years','The closest place to us where stars are being born',['webb','mid','visible','far'],0),
  L('pleiades','The Pleiades',56.75,24.12,2.2,'445 light years','A family of young stars you can see by eye',['visible','near','mid','uv'],0),
- L('omega','Omega Centauri',201.697,-47.48,.7,'17,000 light years','About 10 million stars packed into a ball',['visible','near','mid','uv'],0),
+ L('omega','Omega Centauri',201.697,-47.48,.7,'17,000 light years','About 10 million stars packed into a ball',['visible','near','mid','hubble'],0),
  L('centre','Milky Way centre',266.417,-29.008,1.2,'27,000 light years','A black hole as heavy as 4 million Suns sits here',['near','xray','mid','visible'],0),
  L('andromeda','Andromeda Galaxy',10.685,41.269,2.6,'2.5 million light years','The nearest big galaxy, and it is heading our way',['visible','uv','mid','near'],1),
- L('tarantula','Tarantula Nebula',84.676,-69.1,.12,'161,000 light years','A huge star nursery in a small galaxy next door',['webb','hubble','visible','mid'],1),
+ L('tarantula','Tarantula Nebula',84.676,-69.1,.12,'161,000 light years','A huge star nursery in a small galaxy next door',['webb','hubble','visible','near'],1),
  L('cena','Centaurus A',201.365,-43.019,.4,'12 million light years','A galaxy with a black hole firing out jets',['visible','xray','hubble','mid'],1),
  L('whirlpool','Whirlpool Galaxy',202.47,47.21,.2,'31 million light years','A spiral pulling on its smaller neighbour',['visible','hubble','webb','uv'],1),
  L('sombrero','Sombrero Galaxy',189.998,-11.623,.13,'30 million light years','A bright core with a flat ring of dust',['hubble','webb','visible','near'],1),

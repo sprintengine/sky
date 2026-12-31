@@ -21,7 +21,7 @@ export class Tiles{
     this.group=new T.Group();this.map=new Map();this.frame=0;this.live=0;
     this.shared={alpha:{value:0},gain:{value:this.gain},gam:{value:this.gam},blk:{value:this.blk},mode:{value:this.mode},c1:{value:new T.Vector3(...this.tint[0])},c2:{value:new T.Vector3(...this.tint[1])},c3:{value:new T.Vector3(...this.tint[2])}}}
   get(o,p){const k=o*1e10+p;let t=this.map.get(k);if(!t){const s=H.split(o,p),c=H.vec(s.f,(s.x+.5)/s.n,(s.y+.5)/s.n);let r=0;for(const[a,b]of[[0,0],[1,0],[0,1],[1,1]]){const v=H.vec(s.f,(s.x+a)/s.n,(s.y+b)/s.n);r=Math.max(r,Math.hypot(v[0]-c[0],v[1]-c[1],v[2]-c[2]))}
-      t={o,p,s,c,r:2*Math.asin(Math.min(1,r/2))*1.02,state:'new',want:0,k};this.map.set(k,t)}return t}
+      t={o,p,s,c,r:2*Math.asin(Math.min(1,r/2))*1.02,state:this.skip&&o>4&&this.skip.some(([a,d,r])=>{const D=Math.PI/180;return Math.hypot(c[0]-Math.cos(d*D)*Math.cos(a*D),c[1]-Math.cos(d*D)*Math.sin(a*D),c[2]-Math.sin(d*D))<r*D})?'none':'new',want:0,k};this.map.set(k,t)}return t}
   ready(t,im){const tx=new T.Texture(im);tx.colorSpace=T.NoColorSpace;tx.flipY=false;tx.generateMipmaps=true;tx.minFilter=T.LinearMipmapLinearFilter;tx.magFilter=T.LinearFilter;tx.anisotropy=4;tx.needsUpdate=true;
     const n=t.o<5?12:t.o<8?6:3,N=n+1,pos=new Float32Array(N*N*3),uv=new Float32Array(N*N*2),ix=[];
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i/n,y=j/n,v=H.vec(t.s.f,(t.s.x+x)/t.s.n,(t.s.y+y)/t.s.n),k=j*N+i;pos.set([v[0]-t.c[0],v[1]-t.c[1],v[2]-t.c[2]],k*3);uv.set([y,x],k*2);if(i<n&&j<n)ix.push(k,k+1,k+N,k+1,k+N+1,k+N)}

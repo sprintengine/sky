@@ -1,4 +1,6 @@
 // The kinds of light, in order of wavelength. Text is what appears on screen.
+// Around the Orion Nebula two deep surveys are full of damaged tiles: ra, dec, radius in degrees
+const DAMAGED=[[83.82,-5.39,1.6],[85.25,-2.3,1]];
 export const LIGHTS=[
  {id:'gamma',name:'Gamma rays',short:'Gamma rays',color:'#c77dff',from:'Fermi telescope',base:'gamma',hires:1,
   text:'Exploded stars and black holes'},
@@ -6,7 +8,7 @@ export const LIGHTS=[
   text:'Gas at millions of degrees'},
  {id:'uv',name:'Ultraviolet',short:'Ultraviolet',color:'#6f9bff',from:'GALEX telescope',base:'uv',layers:[{key:'uv',max:9,fade:[14,7],gain:1.25}],
   text:'Young, hot stars'},
- {id:'visible',name:'Visible light',short:'Visible',color:'#ffffff',from:'Telescope on Earth',base:'visible',stars:true,layers:[{key:'dss',max:9,fade:[40,6],gain:1.15},{key:'legacy',max:11,ask:7,fade:[1.1,.45],rank:1}],
+ {id:'visible',name:'Visible light',short:'Visible',color:'#ffffff',from:'Telescope on Earth',base:'visible',stars:true,layers:[{key:'dss',max:9,fade:[40,6],gain:1.15},{key:'smap',max:10,ask:7,fade:[.25,.13],rank:1},{key:'ps',max:11,ask:7,fade:[.25,.13],rank:2,skip:DAMAGED},{key:'legacy',max:11,ask:7,fade:[1.1,.45],rank:3,skip:DAMAGED}],
   text:'What our eyes can see'},
  {id:'halpha',name:'Hydrogen',short:'Hydrogen',color:'#ff5c7a',from:'Telescopes on Earth',base:'halpha',
   text:'Glowing clouds of gas'},
