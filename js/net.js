@@ -3,7 +3,7 @@
 export const WEB=!!window.SKY_WEB;
 const ROOT=new URL('../',import.meta.url).href;export const at=p=>ROOT+p;
 const A='https://alasky.cds.unistra.fr/',E='https://cdn.skies.esac.esa.int/';
-const HIPS={dss:[A+'DSS/DSSColor','jpg'],legacy:[A+'DESI-legacy-surveys/DR10/CDS_P_DESI-Legacy-Surveys_DR10_color','png'],near:[A+'2MASS/Color','jpg'],mid:[A+'AllWISE/RGB-W4-W2-W1','jpg'],far:[A+'AKARI-FIS/ColorLSN60','png'],uv:[A+'GALEX/GALEXGR6_7_color','png'],
+export const HIPS={dss:[A+'DSS/DSSColor','jpg'],legacy:[A+'DESI-legacy-surveys/DR10/CDS_P_DESI-Legacy-Surveys_DR10_color','png'],near:[A+'2MASS/Color','jpg'],mid:[A+'AllWISE/RGB-W4-W2-W1','jpg'],far:[A+'AKARI-FIS/ColorLSN60','png'],uv:[A+'GALEX/GALEXGR6_7_color','png'],
  xray:[A+'erosita/erosita_P_dr1_rate_rgb','png'],chandra:['https://cdaftp.cfa.harvard.edu/cxc-hips','png'],hubble:[A+'HST-outreach/CDS_P_HST_EPO','png'],webbpr:[A+'JWST-outreach/CDS_P_JWST_EPO','png'],nircam:[E+'JWST/NIRCam_Imaging','png'],miri:[E+'JWST/MIRI_Imaging','png'],
  nvss:[A+'NVSS/intensity','jpg'],racs:['https://casda.csiro.au/hips/RACS/mid/I','png'],spire:[E+'Herschel/normalized/SPIRE_pnorm_RGB','png'],pacs:[E+'Herschel/normalized/PACS_hipsRGB','png']};
 const BASE=location.hostname==='localhost'?`http://127.0.0.1:${location.port}`:location.hostname==='127.0.0.1'?`http://localhost:${location.port}`:'';
