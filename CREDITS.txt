@@ -1,6 +1,6 @@
 Pictures and data
 Gamma: NASA/DOE/Fermi LAT. X-ray: MAXI, JAXA/RIKEN; eROSITA DR1, MPE; Chandra, NASA/CXC/SAO. Ultraviolet: GALEX, NASA/STScI.
-Visible: Gaia, ESA/Gaia/DPAC; Digitized Sky Survey, STScI/NASA, coloured by CDS; DESI Legacy Imaging Surveys.
+Visible: Gaia, ESA/Gaia/DPAC; Digitized Sky Survey, STScI/NASA, coloured by CDS; DESI Legacy Imaging Surveys; Pan-STARRS1, IfA/STScI; SkyMapper DR4, ANU.
 Hydrogen: D. Finkbeiner (2003), from WHAM, VTSS and SHASSA. Near infrared: 2MASS, UMass/IPAC-Caltech/NASA/NSF.
 Mid infrared: IRAS, reprocessed as IRIS; WISE, NASA/JPL-Caltech/UCLA. Far infrared: AKARI, ISAS/JAXA; Herschel, ESA.
 Radio: HI4PI Collaboration (2016); NVSS, NRAO/AUI; Rapid ASKAP Continuum Survey (RACS), CSIRO.

@@ -8,7 +8,7 @@ export function title(name,kind){let n=(name||'').replace(/[_]+/g,' ').trim(),m;
   for(const[r,t]of FIELD)if(r.test(U))return t;
   if(kind==='Calibration')return'Telescope test shot';
   if(m=U.match(/^(NGC|IC|HH|ARP|UGC|ABELL|HD|SN|VV)[- ]?0*(\d{1,6}[A-Z]{0,4})\b/))return`${m[1]==='ABELL'?'Abell':m[1]==='ARP'?'Arp':m[1]} ${m[1]==='SN'?m[2].slice(0,4)+(m[2].length>5?m[2].slice(4).toLowerCase():m[2].slice(4)):m[2]}`;
-  if(m=U.match(/^M(?:ESSIER)?[- ]?0*(\d{1,3})\b/))return`Messier ${m[1]}`;
+  if((m=U.match(/^M(?:ESSIER)?[- ]?0*(\d{1,3})\b/))&&+m[1]<=110)return`Messier ${m[1]}`;
   if(!/\d/.test(n)){const w=n.split(/[- ]+/).filter(Boolean);if(w.length>1||n.length>4)return w.map((x,i)=>i&&small.has(x.toLowerCase())?x.toLowerCase():x[0].toUpperCase()+x.slice(1).toLowerCase()).join(' ')}
   return n}
 const KIND={Star:'Stars',ISM:'Gas and dust',Galaxy:'Galaxies'};

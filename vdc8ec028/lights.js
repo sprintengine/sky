@@ -1,6 +1,6 @@
 // The kinds of light, in order of wavelength. Text is what appears on screen.
-// Around the Orion Nebula two deep surveys are full of damaged tiles: ra, dec, radius in degrees
-const DAMAGED=[[83.82,-5.39,1.6],[85.25,-2.3,1]];
+// Around the Orion and Tarantula nebulas two deep surveys are full of damaged tiles: ra, dec, radius in degrees
+const DAMAGED=[[83.82,-5.39,1.6],[85.25,-2.3,1],[84.7,-69.1,4]];
 export const LIGHTS=[
  {id:'gamma',name:'Gamma rays',short:'Gamma rays',color:'#c77dff',from:'Fermi telescope',base:'gamma',hires:1,
   text:'Exploded stars and black holes'},
@@ -8,7 +8,7 @@ export const LIGHTS=[
   text:'Gas at millions of degrees'},
  {id:'uv',name:'Ultraviolet',short:'Ultraviolet',color:'#6f9bff',from:'GALEX telescope',base:'uv',layers:[{key:'uv',max:9,fade:[14,7],gain:1.25}],
   text:'Young, hot stars'},
- {id:'visible',name:'Visible light',short:'Visible',color:'#ffffff',from:'Telescope on Earth',base:'visible',stars:true,layers:[{key:'dss',max:9,fade:[40,6],gain:1.15},{key:'smap',max:10,ask:7,fade:[.25,.13],rank:1},{key:'ps',max:11,ask:7,fade:[.25,.13],rank:2,skip:DAMAGED},{key:'legacy',max:11,ask:7,fade:[1.1,.45],rank:3,skip:DAMAGED}],
+ {id:'visible',name:'Visible light',short:'Visible',color:'#ffffff',from:'Telescope on Earth',base:'visible',stars:true,layers:[{key:'dss',max:9,fade:[40,6],gain:1.15},{key:'smap',max:10,ask:7,fade:[.7,.4],rank:1},{key:'ps',max:11,ask:7,fade:[.7,.4],rank:2,skip:DAMAGED},{key:'legacy',max:11,ask:7,fade:[1.1,.45],rank:3,skip:DAMAGED}],
   text:'What our eyes can see'},
  {id:'halpha',name:'Hydrogen',short:'Hydrogen',color:'#ff5c7a',from:'Telescopes on Earth',base:'halpha',
   text:'Glowing clouds of gas'},
@@ -22,7 +22,7 @@ export const LIGHTS=[
   text:'Cold hydrogen gas'},
  {id:'hubble',name:'Hubble Space Telescope',short:'Hubble',color:'#9fd0ff',scope:true,from:'Visible light',under:'visible',layers:[{key:'hubble',max:14,fade:[60,30],rank:3}],
   text:'Pictures from above our air'},
- {id:'webb',name:'James Webb Space Telescope',short:'JWST',color:'#ffc94d',scope:true,from:'JWST, infrared',under:'visible',layers:[{key:'nircam',max:15,fade:[60,30],rank:3,mode:1,tint:[[0,0,0],[.52,.46,.42],[1,.98,.94]]},{key:'webbpr',max:14,fade:[60,30],rank:4}],
+ {id:'webb',name:'James Webb Space Telescope',short:'JWST',color:'#ffc94d',scope:true,from:'JWST, infrared',under:'visible',layers:[{key:'nircam',max:15,fade:[60,30],rank:3,mode:1,blk:.03,gain:2.2,gam:.8,tint:[[0,0,0],[.52,.46,.42],[1,.98,.94]]},{key:'webbpr',max:14,fade:[60,30],rank:4}],
   text:'Heat and light that shines through dust'},
  {id:'miri',name:'James Webb Space Telescope',short:'JWST dust',color:'#ff7a59',scope:true,from:'JWST, warm infrared',under:'visible',layers:[{key:'miri',max:13,fade:[60,30],rank:3,mode:1,tint:[[.02,0,.03],[.85,.30,.16],[1,.93,.72]]}],
   text:'Dust warmed by stars'},
